@@ -74,6 +74,9 @@ sealed class LaunchAcceptance(NpgsqlDataSource source,bool demo)
                     and seq>coalesce((select seq from scope),0) order by item,seq desc
             )
             select coalesce((select line from scope),0) line,
+                (select h.snapshot->'trial' from recent r join launch_history h using(seq)
+                    where r.item='试点运行复盘' and r.seq>(select seq from recent
+                        where item='单线试点' and decision='签核')) reviewed_trial,
                 coalesce((select max(seq) from recent),(select seq from scope),0) revision,
                 (select to_jsonb(h) from (
                     select seq,item,actor,evidence,created,snapshot from launch_history
@@ -98,7 +101,22 @@ sealed class LaunchAcceptance(NpgsqlDataSource source,bool demo)
         var line=selecting?input!.Line:(int)state.Num("line");
         var facts=await Facts(db);
         var blockers=CutoverFacts.Evaluate(facts,line,Health(facts).Blockers(demo),demo);
+        facts["limit"]=PilotRun.Limit;
+        if(PilotRun.Limit>0 && line!=0 && line!=PilotRun.Limit)
+            blockers=[..blockers,"验收范围与节点试点配置不一致"];
         var clear=blockers.Length==0 && line>0;
+        var batch=input?.Batch?.Trim()??"";
+        var reviewing=input?.Item==LaunchReview.Result;
+        var previous=state["reviewed_trial"];
+        var pilotSeq=state["entries"]!.AsArray().FirstOrDefault(e=>
+            e!.AsObject().Str("item")==LaunchReview.Pilot && e.AsObject().Str("decision")=="签核");
+        var held=previous?["batch"]?["code"]?.ToString()??"";
+        if(pilotSeq!=null)
+        {
+            var trial=await PilotRun.Read(db,line,(long)pilotSeq.AsObject().Num("seq"),held);
+            facts["trial"]=trial;
+            if(!demo)reviewed=reviewed && trial.Flag("eligible") && JsonNode.DeepEquals(previous,trial);
+        }
         if(input==null){
             var admins=await db.Get("""
                 select array(select login from users where role_key='admin' and enabled
@@ -123,10 +141,12 @@ sealed class LaunchAcceptance(NpgsqlDataSource source,bool demo)
         if(assign ? (owner.Length==0 || input.Hours is <1 or >720) : (owner.Length!=0 || input.Hours!=0))
             throw new Rule("整改须指定本厂管理员及 1 至 720 小时的期限，其他操作不可改派");
         if(selecting ? input.Line<=0 : input.Line!=0)throw new Rule("请在试点产线登记时指定一条有效产线");
-        var values=new{input.Line,input.Id,input.Item,input.Decision,actor,evidence,input.Revision,release=Version,demo,owner,input.Hours};
+        if(!reviewing && batch!="")throw new Rule("仅试点复盘可指定成品批号");
+        var values=new{batch,input.Line,input.Id,input.Item,input.Decision,actor,evidence,input.Revision,release=Version,demo,owner,input.Hours};
         var old=await db.One("""
             select seq,actor=@actor and item=@item and decision=@decision and previous=@revision and
                 rehearsal=@demo and release=@release and evidence=@evidence and
+                (item<>'试点运行复盘' or coalesce(snapshot->>'reviewBatch','')=@batch) and
                 (@line=0 or (snapshot->>'pilotLine')::int=@line) and
                 (decision<>'整改' or (owner=@owner and hours=@hours)) same from launch_history where operation=@id
             """,values);
@@ -135,9 +155,21 @@ sealed class LaunchAcceptance(NpgsqlDataSource source,bool demo)
             return new{revision=(long)old.Num("seq")};
         }
         if(revision!=input.Revision)throw new Rule("验收记录已更新，请刷新后重新确认",409);
+        if(selecting && PilotRun.Limit>0 && line!=PilotRun.Limit)throw new Rule("请选择部署配置指定的试点线",409);
         if(selecting && (facts["scope"]==null || line==(int)state.Num("line")))throw new Rule("请选择不同且存在的试点产线");
         if(line==0)throw new Rule("请先登记试点产线",409);
         LaunchReview.Check(input.Item,input.Decision,actor,entries,signed,!clear,pilotSigned);
+        if(reviewing)
+        {
+            var trial=facts["trial"]!.AsObject();
+            if(!demo && (!clear || missing.Length>0 || !trial.Flag("eligible")))
+                throw new Rule("试点批次尚未完成或存在阻断，请核对投料、报工、终检和放行",409);
+            if((!demo || batch!="") && batch!=trial["batch"]?["code"]?.ToString())
+                throw new Rule("复盘批次已变化，请刷新后核对",409);
+            facts["reviewBatch"]=batch;
+        }
+        if(input.Item==LaunchReview.Full && input.Decision=="签核" && !reviewed)
+            throw new Rule("请重新核对试点批次并完成复盘",409);
         if(pilotSigned && assign)
             throw new Rule("试点已签核，新增或改派整改须先撤回试点签核",409);
         if(assign && !(demo && owner=="admin") && !await db.Exists(
@@ -146,8 +178,7 @@ sealed class LaunchAcceptance(NpgsqlDataSource source,bool demo)
         if(input.Decision=="签核")
         {
             facts["stage"]=input.Item;
-            facts["pilotSeq"]=state["entries"]!.AsArray().FirstOrDefault(e=>
-                e!.AsObject().Str("item")==LaunchReview.Pilot && e.AsObject().Str("decision")=="签核")?["seq"]?.DeepClone();
+            facts["pilotSeq"]=pilotSeq?["seq"]?.DeepClone();
             var proofs=state["entries"]!.AsArray().Where(e=>e!.AsObject().Str("item") is not (LaunchReview.Full or LaunchReview.Pilot))
                 .Select(e=>e!.DeepClone()).ToArray();
             facts["proofs"]=new JsonArray(proofs);

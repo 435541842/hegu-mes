@@ -1,0 +1,18 @@
+[Unit]
+Description=Hegu MES deployment readiness check for a single production line
+After=network-online.target
+RequiresMountsFor=/var/lib/hegu/transfers
+
+[Service]
+Type=oneshot
+User=hegu
+Group=hegu
+WorkingDirectory=/opt/mes/current
+EnvironmentFile=/etc/mes/mes.env
+ExecStart=/usr/bin/dotnet /opt/mes/current/Hegu.MES.Api.dll --pilot-check
+TimeoutStartSec=60
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+UMask=0077

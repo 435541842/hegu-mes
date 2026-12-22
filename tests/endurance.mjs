@@ -28,6 +28,7 @@ export async function endurance(site, remote, devices, today) {
   let retries = 0
   let reports = 0
   const firstDay = (await site.api('production-day')).day
+  const baseline = replay ? await remote.api('management?from='+firstDay+'&to='+firstDay) : null
   // Sample each API separately. No connection strings, station cookies or operator data in the report.
   async function inspectNodes() {
     return Promise.all(
@@ -131,11 +132,11 @@ export async function endurance(site, remote, devices, today) {
       )
       assert.equal(reports, 720)
       assert.equal(
-        report.activity.reduce((s, r) => s + r.confirmed, 0),
+        report.activity.reduce((s, r) => s + r.confirmed, 0) - baseline.activity.reduce((s,r)=>s+r.confirmed,0),
         reports,
       )
       assert.equal(
-        report.orders.reduce((s, r) => s + r.done, 0),
+        report.orders.reduce((s, r) => s + r.done, 0) - baseline.orders.reduce((s,r)=>s+r.done,0),
         reports,
       )
       console.log(

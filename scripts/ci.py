@@ -54,7 +54,7 @@ def snapshot(dest, work):
                 if p.is_dir():
                     continue
                 insist(p.is_file() and p.suffix.lower() not in {
-                    '.pfx', '.pem', '.key', '.crt', '.jks', '.keystore', '.apk',
+                    '.pfx', '.p12', '.pem', '.key', '.crt', '.jks', '.keystore', '.apk',
                     '.dump', '.sqlitedb', '.zip', '.tar', '.gz'} and
                     not p.name.lower().startswith('.env') and p.name != 'local.properties',
                     '请移出本地配置或私有文件 ' + str(name))
@@ -158,7 +158,8 @@ class Pipeline:
                 (local/name).symlink_to(path)
         tools = local/'pgtools/dist/bin'
         if not tools.is_dir():
-            pg = Path(sp.check_output(['pg_config','--bindir'], text=True).strip())
+            initdb = shutil.which('initdb')
+            pg = Path(initdb).parent if initdb else Path(sp.check_output(['pg_config','--bindir'], text=True).strip())
             tools.parent.mkdir(parents=True, exist_ok=True)
             tools.symlink_to(pg)
         self.env['PATH'] = str(tools) + ':' + self.env['PATH']
@@ -203,6 +204,7 @@ class Pipeline:
 
     def android(self):
         self.run('bash','scripts/android.sh', OFFLINE=str(int(self.args.offline)))
+        self.run('bash','tests/sign-pda.sh')
         folder = self.src/'android/app/build/outputs/apk'
         for path in (folder/'debug/app-debug.apk', folder/'release/app-release-unsigned.apk'):
             sdk = Path(self.env.get('ANDROID_HOME', Path.home()/'Library/Android/sdk'))
@@ -228,6 +230,17 @@ class Pipeline:
         self.report['recoveryRows'] = len(expected.splitlines())
         manifest = json.loads((lab/'baseline.json').read_bytes())
         insist(manifest['schema'] == 54 and len(manifest['tables']) == 18, '核账范围缺失')
+        trial = json.loads((lab/'trial.json').read_bytes())
+        inspection = json.loads((lab/'inspect.json').read_bytes())
+        pilot = dict(line=inspection['line'], feeds=trial['feeds'], confirmed=trial['confirmed'],
+                     eligible=trial['eligible'], inspected=trial['inspected'],
+                     released=trial['batch']['state']=='已放行', labRejected=inspection['passed'] is False)
+        insist(inspection['release']==VERSION and 'production' in inspection['failed'] and pilot == dict(
+            line=1, feeds=2, confirmed=10, eligible=True, inspected=True, released=True, labRejected=True),
+            '单线试运行或隔离环境拦截证据缺失')
+        self.report['pilot'] = pilot
+        for name in ('trial.json', 'inspect.json'):
+            shutil.copyfile(lab/name, self.out/name)
         self.report['reconciliation'] = {k: v['rows'] for k,v in manifest['tables'].items()}
         self.report['scan'] = performance(json.loads((lab/'capacity.json').read_bytes()))
         shutil.copyfile(lab/'capacity.json', self.out/'capacity.json')

@@ -55,6 +55,7 @@ sealed class ProductionRepository(Db db) : IProductionRepository
         // Use a separate statement after waiting, so READ COMMITTED sees the
         // stop that just committed. The order, not the request, identifies the line.
         var line=(await LockLine(wo)).Int("id");
+        await PilotRun.Require(db,line);
         if (await db.Exists("select 1 from line_cases where line=@line and resumed is null",new {line}))
             throw new Rule("产线已停线，复产审批通过前禁止生产",409);
     }

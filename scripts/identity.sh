@@ -5,6 +5,7 @@ source "$(dirname "$0")/env.sh"
 umask 077
 export PATH="$ROOT/.local/pgtools/dist/bin:$PATH"
 pg="$ROOT/.local/node_modules/@embedded-postgres/darwin-arm64/native/bin"
+if [[ ! -x "$pg/initdb" && -x "$ROOT/.local/pgtools/dist/bin/initdb" ]]; then pg="$ROOT/.local/pgtools/dist/bin"; fi
 if [[ ! -x "$pg/initdb" ]]; then pg="$(pg_config --bindir)"; fi
 lab=$(mktemp -d "$ROOT/.local/identity-XXXXXX")
 echo "认证验证目录 $lab"

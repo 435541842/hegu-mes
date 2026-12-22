@@ -5,6 +5,7 @@ source "$(dirname "$0")/env.sh"
 umask 077
 export PATH="$ROOT/.local/pgtools/dist/bin:$PATH"
 server="$ROOT/.local/node_modules/@embedded-postgres/darwin-arm64/native/bin"
+if [[ ! -x "$server/initdb" && -x "$ROOT/.local/pgtools/dist/bin/initdb" ]]; then server="$ROOT/.local/pgtools/dist/bin"; fi
 if [[ ! -x "$server/initdb" ]]; then server="$(pg_config --bindir)"; fi
 for tool in pg_basebackup pg_verifybackup pg_waldump pg_dump pg_restore psql; do "$tool" --version | grep -q ' 17\.' || { echo "需安装 PostgreSQL 17 客户端"; exit 1; }; done
 app_dir="$ROOT/src/Hegu.MES.Api"
@@ -104,6 +105,7 @@ wait "$b" || { tail -8 "$lab/migrate2.log"; exit 1; }
 [[ $(sql 1 "select count(*)=54 and max(version)=54 from schema_migrations") == t ]]
 echo "并发迁移通过，54 个版本各执行一次"
 export MES_METRICS_TOKEN="$(openssl rand -hex 24)"
+if [[ "${BULK_LOAD:-0}" != 1 ]]; then export MES_PILOT_LINE=1; fi
 MES_API_DOCS=1 service 1
 ready 5911
 metric_probe(){
@@ -166,11 +168,33 @@ fi
 node tests/drill.mjs alert
 (cd "$app_dir"; exec dotnet "$worker_assembly") >>"$lab/worker.log" 2>&1 &
 worker=$!
-awaitsql 1 "select exists(select 1 from worker_pulse where version='7.0.0')"
+awaitsql 1 "select exists(select 1 from worker_pulse where version='7.1.0')"
 CURL_CA_BUNDLE="$lab/tls.crt" MES_CHECK_WORKER=1 bash ops/check-entry.sh https://127.0.0.1:5911 https://127.0.0.1:5912
+CURL_CA_BUNDLE="$lab/tls.crt" bash ops/check-pilot.sh 1 https://127.0.0.1:5911 https://127.0.0.1:5912 https://127.0.0.1:5921 https://127.0.0.1:5922
+if CURL_CA_BUNDLE="$lab/tls.crt" MES_EXPECT_PILOT_LINE=2 bash ops/check-entry.sh https://127.0.0.1:5911 https://127.0.0.1:5912 > "$lab/wrong-line.log" 2>&1; then exit 1; fi
+grep -q '入口试点范围不符' "$lab/wrong-line.log"
 node tests/drill.mjs launch
+# A disposable loopback cluster has no production DB TLS, printers or off-site DR.
+if (cd "$app_dir"; dotnet "$assembly" --pilot-check) > "$lab/inspect.json"; then exit 1; else [[ $? == 2 ]];fi
+python3 -B - "$lab/inspect.json" <<'PY'
+import json,sys
+data=json.load(open(sys.argv[1]))
+assert not data['passed'] and data['line']==1
+assert all(data['checks'][k] for k in ['database','entry','schema','replicas','admins','catalog','factory','line','tls','keyring'])
+assert {'recovery','databaseTls','printerRoutes','terminal'} <= set(data['failed'])
+print('生产预检正确拦截未接入的打印机、终端、容灾和数据库 TLS')
+PY
 awaitsql 1 "select count(*)=1 from auto_runs where code='HA47' and state='已完成'"
 kill -TERM "$worker"; wait "$worker" || true; worker=''
+# Remove the deployment limit only inside this disposable lab, after full approval.
+kill -TERM "$one" "$two"
+wait "$one" || true; wait "$two" || true; one=''; two=''
+unset MES_PILOT_LINE
+MES_API_DOCS=1 service 1
+service 2
+ready 5911
+ready 5921
+CURL_CA_BUNDLE="$lab/tls.crt" MES_EXPECT_PILOT_LINE=0 bash ops/check-entry.sh https://127.0.0.1:5921 https://127.0.0.1:5922
 node tests/drill.mjs queue
 node tests/drill.mjs load
 source "$ROOT/tests/replica-exports.sh"

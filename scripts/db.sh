@@ -2,6 +2,7 @@
 set -eu
 source "$(dirname "$0")/env.sh"
 pg="$ROOT/.local/node_modules/@embedded-postgres/darwin-arm64/native/bin"
+if [[ ! -x "$pg/initdb" && -x "$ROOT/.local/pgtools/dist/bin/initdb" ]]; then pg="$ROOT/.local/pgtools/dist/bin"; fi
 if [[ ! -x "$pg/initdb" ]]; then pg="$(pg_config --bindir)"; fi
 export PGDATA="$ROOT/.local/pgdata"
 if [[ "$HEGU_TEST_PORT" == 55447 ]]; then

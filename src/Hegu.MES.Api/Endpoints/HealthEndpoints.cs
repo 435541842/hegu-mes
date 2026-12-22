@@ -25,6 +25,7 @@ internal static class HealthEndpoints
             try
             {
                 c.Response.Headers["X-Mes-Release"] = MesRelease.Version;
+                c.Response.Headers["X-Mes-Pilot-Line"] = PilotRun.Limit.ToString(System.Globalization.CultureInfo.InvariantCulture);
                 if (await read.Ready(timeout.Token)) return Results.NoContent();
             }
             catch (Exception e) when (e is NpgsqlException or OperationCanceledException or TimeoutException) { }

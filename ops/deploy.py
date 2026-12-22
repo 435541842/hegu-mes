@@ -15,7 +15,7 @@ import tempfile
 import time
 from urllib.parse import urlsplit
 
-VERSION = "7.0.0"
+VERSION = "7.1.0"
 SERVICES = ("mes.service", "mes-worker.service")
 APPROVER = Path("/etc/mes/release-approver.pem")
 RELEASE_STEPS = ("source dependencies web package pda ha postgres dotnet business concurrency observability "
@@ -38,6 +38,8 @@ BUSINESS_TABLES = set(("materials products lots orders batches purchase_orders a
 
 
 def validate_report(report, digest, schema):
+    require(report.get("pilot") == dict(line=1, feeds=2, confirmed=10, eligible=True,
+            inspected=True, released=True, labRejected=True), "缺少单线试运行或隔离环境拦截证据")
     balances = report.get("reconciliation")
     require(isinstance(balances, dict) and balances.keys() == BUSINESS_TABLES
             and all(type(v) is int and v >= 0 for v in balances.values())
@@ -105,7 +107,8 @@ def contents(path, digest):
         stem = "Hegu.MES." + component
         libs = json.loads(files[folder + stem + ".deps.json"])["libraries"]
         require(stem + "/" + VERSION in libs and folder + stem + ".dll" in files, "服务版本不符")
-    require({"wwwroot/index.html", "ops/check-entry.sh", "wwwroot/sw.js", "SCHEMA256"} <= files.keys(), "前端或检查脚本缺失")
+    require({"wwwroot/index.html", "ops/check-entry.sh", "ops/check-pilot.sh", "ops/mes-pilot-check.service",
+             "ops/sign-pda.sh", "wwwroot/sw.js", "SCHEMA256"} <= files.keys(), "前端或检查脚本缺失")
     return files
 
 

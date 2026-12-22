@@ -155,7 +155,7 @@ values(gen_random_uuid(),'B-2',1,1,'待质审','leader','试点','A'),
 (gen_random_uuid(),'B-3',1,2,'待终审','qc','试点','E'),
 (gen_random_uuid(),'B-3',1,3,'已归档','admin','试点','F');
 insert into ops_alerts(rehearsal,code,title,severity,release,state,active,detail)
-values(false,'trial60','运维隔离演练','严重','7.0.0','待认领',true,'正式环境隔离');
+values(false,'trial60','运维隔离演练','严重','7.1.0','待认领',true,'正式环境隔离');
 `);
 const risky = await read();
 for (const k of [
@@ -288,6 +288,10 @@ update ops_alerts set active=false,recovered=now() where active and rehearsal;
     await finalPage.getByLabel('验收证据').fill('仅在单线演练 E70');
     await btn(finalPage, '确认签核').click();
     await btn(finalPage, '登记试点复盘').waitFor();
+    await finalPage
+      .getByRole('region', { name: '单线试运行记录' })
+      .getByText('演练 · 未完成实产核对')
+      .waitFor();
     await finalPage.close();
   } else await action(revision, '单线试点', '签核', '仅在单线演练 E70');
   const trial = await read();
@@ -330,6 +334,8 @@ update ops_alerts set active=false,recovered=now() where active and rehearsal;
       '补交设备验收单 E60-01',
       'TR-06',
       '试点核账 E70',
+      '试运行起点',
+      '节点试点限制',
       '试点产线',
       '整体验收',
       'B-2',

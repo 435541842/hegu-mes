@@ -1,3 +1,4 @@
+import { trialOrder, trialRun } from './trial.mjs'
 import { monitor } from './capacity.mjs'
 import { photo } from './inspection-photo.mjs'
 import assert from 'node:assert/strict'
@@ -8,8 +9,9 @@ const lab = process.env.MES_LAB,
 assert.match(lab, /\/\.local\/(drill|auto)-[a-zA-Z0-9_-]+$/)
 const saved = lab + '/replay.json'
 let requests = 0
+const labPort = port => process.env.MES_AUTO_LAB==='1' ? (port===5912?5342:5341) : port
 const client = (port, terminal = randomUUID(), cookies = {}, handheld=false) => {
-  if (process.env.MES_AUTO_LAB === '1') port = port === 5912 ? 5342 : 5341
+  port = labPort(port)
   const api = async (path, body, expected = 200, bearer = null) => {
     const response = await fetch(
       'https://127.0.0.1:' + port + '/api/v1/' + path,
@@ -89,7 +91,14 @@ if (phase === 'alert') {
   assert(unpaired.blockers.includes('试点产线缺少可用的已配对终端'))
   const device={line:1,target:'D01',note:'试点验收模拟终端'}
   const {code:activation}=await site.api('terminal',{mode:'enroll',...device})
-  await client(5911,randomUUID(),{...site.cookies}).api('terminal',{mode:'activate',code:activation})
+  const station=client(5911,randomUUID(),{...site.cookies})
+  await station.api('terminal',{mode:'activate',code:activation})
+  const peer=client(5921), inspector=client(5921)
+  await peer.login()
+  const account={login:'quality.71',password:randomUUID()+'!A1'}
+  await site.api('accounts',{...account,fullName:'隔离试点质检',roleKey:'qc',enabled:true,note:'试运行质检'})
+  await inspector.api('login',account)
+  const trialWork=await trialOrder(site,peer)
   for(const item of board.items){
     revision=item===board.items.at(-1)
       ? await register(site,item,'整改','全厂培训待办',{owner:trainee.login,hours:8})
@@ -102,10 +111,13 @@ if (phase === 'alert') {
   await review.api('launch',{id:randomUUID(),item:'整体验收',decision:'签核',revision,evidence:'不可提前扩大试点'},409)
   revision=await register(owner,board.items.at(-1),'提交复验','附全厂培训签到簿')
   revision=await register(site,board.items.at(-1),'通过','已复核培训结果')
-  revision=await register(site,'试点运行复盘','通过','试点一号线已核对')
+  const batch=await trialRun(site,station,peer,inspector,trialWork,revision)
+  revision=await register(site,'试点运行复盘','通过','试点一号线已核对',{batch})
   await review.api('launch',{id:randomUUID(),item:'整体验收',decision:'签核',revision,evidence:'隔离演练复核'})
   const signedBoard=await site.api('launch')
   assert(signedBoard.ready)
+  assert.equal(signedBoard.report.snapshot.trial.batch.code,batch)
+  assert.equal(signedBoard.report.snapshot.limit,1)
   assert.equal(signedBoard.report.snapshot.proofs.length,16)
   assert.equal(signedBoard.report.snapshot.urgent,0)
   assert(signedBoard.report.snapshot.scope.usable)
@@ -361,13 +373,15 @@ if (phase === 'alert') {
       }),
     ),
   )
-  const { day, shift } = await remote.api('production-day')
+  const { day, shift, slots } = await remote.api('production-day')
+  const {confirmed:shiftUnits,pending:shiftPending}=slots.find(x=>x.line===1 && x.shift===shift)
+  assert([0,10].includes(shiftUnits) && shiftPending===0)
   const submit = {
     line: 1,
     day,
     shift,
     note: '跨节点交班验证',
-    snapshot: { batch: batches[0], grants: 0, confirmed: 0, pending: 0 },
+    snapshot: { batch: batches[0], grants: 0, confirmed: shiftUnits, pending: 0 },
   }
   await devices[0].station.act('shiftSubmit', { ...submit, line: 2 }, 403)
   await devices[0].station.act('shiftSubmit', submit)
@@ -399,8 +413,10 @@ if (phase === 'alert') {
   const burstTiming = stopBurst()
   const state = await site.api('state')
   assert.equal(state.lots.find((x) => x.code === lot).qty, 0)
-  assert.equal(state.allocations.length, 30)
-  assert(state.allocations.every((x) => x.qty === 2))
+  const sharedAllocations=state.allocations.filter(x=>x.lot===lot)
+  assert.equal(sharedAllocations.length, 30)
+  assert(sharedAllocations.every((x) => x.qty === 2))
+  assert(state.allocations.filter(x=>x.lot!==lot).every(x=>x.lot==='TRIAL-71' && x.qty===0 && x.reserved===0))
   const traceTimes = await Promise.all(
     batches.map(async (batch) => {
       const start = performance.now()
@@ -473,14 +489,14 @@ if (phase === 'alert') {
   await site.act('ioBind',{machine:'MA-HA',protocol:'Modbus TCP',point:'IO-HA',enabled:true,revision:0,timeoutSeconds:60,note:'演练',digest:createHash('sha256').update(ioKey).digest('hex')})
   const ioBody={machine:'MA-HA',protocol:'Modbus TCP',point:'IO-HA',samples:[{id:randomUUID(),observed:new Date().toISOString(),total:123,rejects:3,running:true}]}
   for(const port of [5912,5911]){
-    const pushed=await fetch('https://127.0.0.1:'+port+'/api/v1/telemetry/push',{method:'POST',headers:{'X-Mes':'1',Authorization:'Bearer '+ioKey,'Content-Type':'application/json'},body:JSON.stringify(ioBody)})
+    const pushed=await fetch('https://127.0.0.1:'+labPort(port)+'/api/v1/telemetry/push',{method:'POST',headers:{'X-Mes':'1',Authorization:'Bearer '+ioKey,'Content-Type':'application/json'},body:JSON.stringify(ioBody)})
     assert.equal(pushed.status,port===5911?200:403)
   }
   console.log('Telemetry site boundary passed')
   await remote.act('energyRate',{month:'2024-06',kind:'水',normal:3.2,peak:3.2,valley:3.2,hours:'平'.repeat(24),revision:0,note:'能源演练'})
   await site.act('energyMeter',{meter:'WM-HA',workshop:'演练车间',line:1,kind:'水',point:'Water.Total',billing:true,start:'2024-06',limit:10,night:1,gap:2,revision:0,note:'能源演练',digest:createHash('sha256').update(ioKey).digest('hex')})
   for(const port of [5912,5911]){
-    const pushed=await fetch('https://127.0.0.1:'+port+'/api/v1/energy/push',{method:'POST',headers:{'X-Mes':'1',Authorization:'Bearer '+ioKey,'Content-Type':'application/json'},body:JSON.stringify({meter:'WM-HA',point:'Water.Total',samples:[{id:randomUUID(),observed:'2024-06-01T00:00:00+08:00',value:42}]})})
+    const pushed=await fetch('https://127.0.0.1:'+labPort(port)+'/api/v1/energy/push',{method:'POST',headers:{'X-Mes':'1',Authorization:'Bearer '+ioKey,'Content-Type':'application/json'},body:JSON.stringify({meter:'WM-HA',point:'Water.Total',samples:[{id:randomUUID(),observed:'2024-06-01T00:00:00+08:00',value:42}]})})
     assert.equal(pushed.status,port===5911?200:403)
   }
   assert.equal((await remote.api('energy?month=2024-06&meter=WM-HA')).state.samples[0].value,42)

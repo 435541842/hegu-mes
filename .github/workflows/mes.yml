@@ -51,6 +51,13 @@ jobs:
             test "$GITHUB_REF_NAME" = "v$version"
           fi
           if [[ ! -x /usr/lib/postgresql/17/bin/initdb ]]; then
+            # https://www.postgresql.org/download/linux/ubuntu/
+            key="$RUNNER_TEMP/pgdg.asc"
+            curl -fsSL --retry 3 -o "$key" https://www.postgresql.org/media/keys/ACCC4CF8.asc
+            fingerprint=$(gpg --batch --show-keys --with-colons "$key" | awk -F: '$1=="pub"{primary=1;next} primary && $1=="fpr"{print $10;primary=0}')
+            test "$fingerprint" = B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8
+            sudo install -m 0644 "$key" /etc/apt/keyrings/mes-pgdg.asc
+            echo 'deb [signed-by=/etc/apt/keyrings/mes-pgdg.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main' | sudo tee /etc/apt/sources.list.d/mes-pgdg.list
             sudo apt-get update
             sudo apt-get install -y postgresql-17 postgresql-client-17
           fi
@@ -70,6 +77,8 @@ jobs:
             dist/ci/*/report.json
             dist/ci/*/audit.json
             dist/ci/*/capacity.json
+            dist/ci/*/trial.json
+            dist/ci/*/inspect.json
           retention-days: 14
       - uses: actions/upload-artifact@v4
         if: success() && env.MODE == 'release'

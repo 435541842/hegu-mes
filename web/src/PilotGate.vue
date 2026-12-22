@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TrialEvidence from './TrialEvidence.vue';
 import { computed, ref } from 'vue';
 import type { Row } from './api';
 const props = defineProps<{
@@ -67,7 +68,12 @@ const recovery = computed(() => props.board.facts.recovery);
         :disabled="blocked || !!open"
       >
         <option :value="0" disabled>选择一条试点产线</option>
-        <option v-for="l in board.facts.lines" :key="l.id" :value="l.id">
+        <option
+          :disabled="!!board.facts.limit && board.facts.limit !== l.id"
+          v-for="l in board.facts.lines"
+          :key="l.id"
+          :value="l.id"
+        >
           {{ l.name }}
         </option>
       </select>
@@ -82,6 +88,19 @@ const recovery = computed(() => props.board.facts.recovery);
         >变更后须重新验收，原记录保留。</span
       >
     </div>
+    <p v-if="board.facts.limit">
+      服务器已限制生产范围，仅允许
+      {{ board.facts.limit }} 号线。扩大范围须运维另行切换配置。
+    </p>
+    <p v-else>服务端未设置单线限制。登记试点范围不会自动限制其余产线。</p>
+    <TrialEvidence
+      v-if="board.facts.trial"
+      :trial="board.facts.trial"
+      :demo="board.demo"
+    />
+    <p v-if="board.pilotSigned && !board.signed">
+      复盘核对签核后本线最新开工的成品批次。刷新可查看最新记录，复盘后保留已选批次。
+    </p>
     <p v-if="selection">
       {{ selection.name }} · 已配对 {{ selection.paired }} 台 · 故障
       {{ selection.faults }} 台 · 已配置且可用的打印机
@@ -128,7 +147,14 @@ const recovery = computed(() => props.board.facts.recovery);
         <button
           v-if="board.pilotSigned"
           class="btn"
-          :disabled="blocked"
+          :disabled="
+            blocked ||
+            stale ||
+            (!board.demo &&
+              (!board.facts.trial?.eligible ||
+                !!board.blockers.length ||
+                !!board.missing.length))
+          "
           @click="emit('choose', '试点运行复盘', '通过')"
         >
           登记试点复盘

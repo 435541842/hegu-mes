@@ -7,7 +7,13 @@ using Npgsql;
 
 var builder = WebApplication.CreateBuilder(args);
 string Env(string key) => Environment.GetEnvironmentVariable(key) ?? "";
+if(args.Contains("--pilot-check"))
+{
+    Environment.ExitCode=await PilotCheck.Run(Env);
+    return;
+}
 var demo = Env("MES_DEMO") == "1";
+_ = PilotRun.Limit;
 var docs = Env("MES_API_DOCS") == "1" || (demo && Env("MES_API_DOCS") == "");
 StructuredLogging.Configure(builder.Logging, "Api");
 builder.Services.Configure<RouteHandlerOptions>(o => o.ThrowOnBadRequest = true);

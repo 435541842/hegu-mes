@@ -2,6 +2,7 @@
 import { computed, onUnmounted, ref, watch } from 'vue';
 import { request, date, type Row } from './api';
 import { download } from './excel';
+import TrialEvidence from './TrialEvidence.vue';
 import PilotGate from './PilotGate.vue';
 import { signedWorkbook } from './launchWorkbook';
 const props = defineProps<{ session: Row; offline: boolean }>();
@@ -80,6 +81,48 @@ function viewReport(h: Row) {
   changeTab('验收报告');
   report.value = h;
 }
+function trialRows(s: Row) {
+  const t = s.trial;
+  return [
+    ['节点试点限制', s.limit ? s.limit + ' 号线' : '未启用'],
+    ...(t
+      ? [
+          [
+            '试运行起点',
+            t.since,
+            '试运行核对',
+            t.eligible ? '批次核对通过' : t.gaps.join('、'),
+          ],
+          [
+            '工单',
+            t.batch?.wo || '',
+            '成品批次',
+            t.batch?.code || '',
+            '产品',
+            t.batch?.product || '',
+          ],
+          [
+            '投料笔数',
+            t.feeds,
+            '物料批号数',
+            t.lots,
+            '已确认产量',
+            t.confirmed,
+            '待确认笔数',
+            t.pending,
+          ],
+          [
+            '终检',
+            t.inspected ? '通过' : '待核对',
+            '放行时间',
+            t.batch?.released || '',
+            '已贴标',
+            t.batch?.labeled || 0,
+          ],
+        ]
+      : []),
+  ];
+}
 function exportReport(h: Row) {
   const s = h.snapshot;
   signedWorkbook(
@@ -91,6 +134,7 @@ function exportReport(h: Row) {
         '报告编号',
         h.seq,
       ],
+      ...trialRows(s),
       ['工厂', s.factory, '版本', board.value!.release, '迁移', s.migration],
       [
         '阶段',
@@ -239,6 +283,9 @@ async function run(mode = 'refresh') {
       const requestBody = {
         revision: board.value.revision,
         item: item.value,
+        ...(item.value === '试点运行复盘'
+          ? { batch: board.value.facts.trial?.batch?.code || '' }
+          : {}),
         ...(item.value === '试点产线' ? { line: line.value } : {}),
         decision: decision.value,
         evidence: note.value.trim(),
@@ -318,6 +365,7 @@ function exportSheet() {
       b.reviewed ? '已登记' : '待登记',
     ],
     ['检查时间', b.facts.checked],
+    ...trialRows(b.facts),
     ['阻断项', b.blockers.join('、') || '无'],
     ['Worker 最近心跳', b.facts.pulse ? date(b.facts.pulse) : '未收到心跳'],
     ...counters.map(([k, label], i) => [
@@ -577,6 +625,11 @@ function exportSheet() {
                 : board.facts.scope?.name
             }}
           </h3>
+          <TrialEvidence
+            v-if="item === '试点运行复盘' && board.facts.trial"
+            :trial="board.facts.trial"
+            :demo="board.demo"
+          />
           <p v-if="item === '试点运行复盘'">
             登记试点班次、批次、产量与库存核对、异常处置和扩线建议的证据编号。
           </p>
@@ -744,6 +797,11 @@ function exportSheet() {
           <p class="callout">
             此页仅反映签核时点。当前结论请查看风险总览，演练、已撤回或已过期记录不能作为切换依据。
           </p>
+          <TrialEvidence
+            v-if="shown.snapshot.trial"
+            :trial="shown.snapshot.trial"
+            :demo="board.demo"
+          />
           <h3>验收证据 · {{ shown.snapshot.proofs.length }} 项</h3>
           <div class="proof" v-for="e in shown.snapshot.proofs" :key="e.seq">
             <div>

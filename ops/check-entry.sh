@@ -10,7 +10,11 @@ verify(){
   for path in live ready; do
     [[ $(probe -o /dev/null -w '%{http_code}' "$url/health/$path") == 204 ]] || return 1
   done
-  probe -D - -o /dev/null "$url/health/ready" | tr -d '\r' | grep -iFx 'X-Mes-Release: 7.0.0' >/dev/null || { echo "应用版本不符 $url" >&2; exit 1; }
+  probe -D - -o /dev/null "$url/health/ready" | tr -d '\r' | grep -iFx 'X-Mes-Release: 7.1.0' >/dev/null || { echo "应用版本不符 $url" >&2; exit 1; }
+  if [[ -n "${MES_EXPECT_PILOT_LINE:-}" ]]; then
+    [[ "$MES_EXPECT_PILOT_LINE" =~ ^(0|[1-9][0-9]*)$ ]] || exit 2
+    probe -D - -o /dev/null "$url/health/ready" | tr -d '\r' | grep -iFx "X-Mes-Pilot-Line: $MES_EXPECT_PILOT_LINE" >/dev/null || { echo "入口试点范围不符 $url" >&2; exit 1; }
+  fi
   if [[ "${MES_CHECK_WORKER:-0}" == 1 ]]; then
     [[ $(probe -o /dev/null -w '%{http_code}' "$url/health/worker") == 204 ]] || return 1
   fi
