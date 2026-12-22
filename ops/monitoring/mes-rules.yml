@@ -1,0 +1,38 @@
+groups:
+  - name: hegu-mes
+    rules:
+      - alert: HeguScrapeUnavailable
+        expr: up{job="hegu-mes"} == 0
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: 'MES 抓取失败 · {{ $labels.instance }}'
+      - alert: HeguSampleStale
+        expr: hegu_sample_fresh{job="hegu-mes"} == 0
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: '采样已过期，请检查数据库连接或采集日志'
+      - alert: HeguWorkerMissing
+        expr: hegu_worker_up{job="hegu-mes"} == 0
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: '未检测到同版本 Worker 心跳'
+      - alert: HeguScanPressure
+        expr: increase(hegu_scan_rejected_total{job="hegu-mes"}[5m]) > 0 or increase(hegu_scan_lock_timeouts_total{job="hegu-mes"}[5m]) > 0
+        labels: {severity: warning}
+        annotations:
+          summary: '出现扫码排队拒绝或锁超时'
+      - alert: HeguReplication
+        expr: hegu_streaming_replicas{job="hegu-mes"} < 2
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: '一主两备集群的流复制节点不足'
+      - alert: HeguLockWait
+        expr: hegu_db_longest_wait_seconds{job="hegu-mes"} > 2
+        for: 45s
+        labels: {severity: warning}
+        annotations:
+          summary: '数据库持续存在超时锁等待'

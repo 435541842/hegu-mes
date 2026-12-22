@@ -1,0 +1,18 @@
+[Unit]
+Description=HeGu MES recovery validation on the isolated recovery host
+After=network-online.target
+RequiresMountsFor=/mnt/mes-mirror /var/lib/hegu/dr-status /var/lib/hegu/dr-lab
+
+[Service]
+Type=oneshot
+User=mes-recovery
+UMask=0077
+EnvironmentFile=/etc/mes/drill.env
+Environment=MES_DR_MIRROR=/mnt/mes-mirror MES_DR_STATUS=/var/lib/hegu/dr-status
+ExecStartPre=/usr/bin/mountpoint -q /mnt/mes-mirror
+ExecStart=/usr/bin/python3 -B /opt/mes/current/ops/continuity.py drill /var/lib/hegu/dr-lab
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadOnlyPaths=/mnt/mes-mirror
+PrivateTmp=true
+ReadWritePaths=/var/lib/hegu/dr-lab /var/lib/hegu/dr-status

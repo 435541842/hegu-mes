@@ -1,0 +1,80 @@
+name: MES
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [check, release]
+        default: check
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: mes-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      MODE: ${{ (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch' && inputs.mode == 'release') && 'release' || 'check' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-java@v4
+        if: env.MODE == 'release'
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        if: env.MODE == 'release'
+        with:
+          gradle-version: '8.7'
+          cache-disabled: true
+      - name: Prepare PostgreSQL and browser
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            version=$(python3 -c "import xml.etree.ElementTree as t;print(t.parse('src/Directory.Build.props').findtext('PropertyGroup/Version'))")
+            test "$GITHUB_REF_NAME" = "v$version"
+          fi
+          if [[ ! -x /usr/lib/postgresql/17/bin/initdb ]]; then
+            sudo apt-get update
+            sudo apt-get install -y postgresql-17 postgresql-client-17
+          fi
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+          if [[ "$MODE" == release ]]; then
+            chrome=$(command -v google-chrome)
+            echo "CHROME=$chrome" >> "$GITHUB_ENV"
+            sdkmanager "platforms;android-34" "build-tools;34.0.0"
+          fi
+      - name: Test isolated source
+        run: python3 -B scripts/ci.py "$MODE"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            dist/ci/*/report.json
+            dist/ci/*/audit.json
+            dist/ci/*/capacity.json
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: success() && env.MODE == 'release'
+        with:
+          name: pending-review-${{ github.sha }}-${{ github.run_attempt }}
+          path: dist/ci/release-*/candidate/*
+          if-no-files-found: error
+          retention-days: 14

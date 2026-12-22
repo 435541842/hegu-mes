@@ -1,0 +1,20 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+rule_files:
+  - mes-rules.yml
+scrape_configs:
+  - job_name: hegu-mes
+    metrics_path: /metrics
+    scheme: https
+    scrape_timeout: 5s
+    follow_redirects: false
+    authorization:
+      type: Bearer
+      credentials_file: /etc/prometheus/mes-token
+    tls_config:
+      ca_file: /etc/prometheus/mes-ca.crt
+    static_configs:
+      - targets: ['api1.example.invalid:7443', 'api2.example.invalid:7443']
+        labels:
+          factory: MAIN

@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net10.0": {
+      "hegu.mes.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Hegu.MES.SharedKernel": "[6.8.0, )"
+        }
+      },
+      "hegu.mes.domain": {
+        "type": "Project",
+        "dependencies": {
+          "Hegu.MES.SharedKernel": "[6.8.0, )"
+        }
+      },
+      "hegu.mes.sharedkernel": {
+        "type": "Project"
+      }
+    }
+  }
+}

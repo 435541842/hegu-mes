@@ -1,0 +1,13 @@
+{
+  "machine":"SC-01",
+  "protocol":"电子秤 TCP",
+  "point":"Line1.Weight",
+  "server":"https://mes.factory.example:5311",
+  "host":"192.0.2.11",
+  "port":4001,
+  "tokenFile":"/etc/mes/io/SC-01.key",
+  "spool":"/var/lib/hegu-io/SC-01",
+  "intervalSeconds":5,
+  "capacity":20000,
+  "gramsPerUnit":1
+}

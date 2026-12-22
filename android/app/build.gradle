@@ -1,0 +1,25 @@
+buildscript {
+    repositories { google(); mavenCentral() }
+    dependencies { classpath 'com.android.tools.build:gradle:8.5.2' }
+}
+apply plugin: 'com.android.application'
+
+android {
+    namespace 'cn.hegu.mes'
+    compileSdk 34
+    buildFeatures { buildConfig true }
+    defaultConfig {
+        applicationId 'cn.hegu.mes'
+        minSdk 26
+        targetSdk 34
+        versionCode 30600
+        versionName '3.6.0'
+    }
+    buildTypes {
+        debug { applicationIdSuffix '.debug' }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

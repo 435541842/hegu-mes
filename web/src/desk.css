@@ -1,0 +1,156 @@
+.fin {
+  max-width: 1160px;
+  color: #23384d;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.spreadline,
+.inlineops,
+.switcher,
+.filterbox {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.spreadline {
+  justify-content: space-between;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: 22px;
+}
+h2 {
+  font-size: 18px;
+}
+p {
+  color: #607188;
+  font-size: 13px;
+  line-height: 1.7;
+  margin-top: 7px;
+}
+.switcher {
+  margin: 18px 0;
+  border-bottom: 1px solid #dbe3ec;
+  gap: 0 12px;
+}
+.switcher button {
+  color: #526579;
+  font-weight: 600;
+  background: none;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  padding: 11px 6px;
+}
+.switcher .chosen {
+  border-color: #078570;
+  color: #067667;
+}
+.filterbox {
+  flex-wrap: nowrap;
+  background: white;
+  border: 1px solid #dce4ec;
+  padding-left: 12px;
+  color: #647489;
+  border-radius: 8px;
+  max-width: 100%;
+}
+.filterbox input {
+  border: 0;
+  width: 280px;
+}
+article,
+dialog,
+.blank {
+  border: 1px solid #dfe6ee;
+  border-radius: 12px;
+  background: white;
+  padding: 18px;
+  color: inherit;
+  margin: 14px 0;
+}
+.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  background: #f4f7fa;
+  border-radius: 8px;
+  margin: 12px 0;
+  padding: 14px;
+  color: #607188;
+  font-size: 13px;
+}
+.figures b {
+  display: block;
+  font-size: 16px;
+  color: #23384d;
+  margin-top: 5px;
+}
+strong {
+  color: #007a69;
+}
+.fin .warn {
+  color: #b55523;
+}
+summary {
+  cursor: pointer;
+  color: #067667;
+}
+.use {
+  border-top: 1px solid #e0e7ed;
+  padding: 10px 0;
+  margin-top: 10px;
+}
+dialog {
+  margin: auto;
+  width: min(470px, 94vw);
+  max-height: 90dvh;
+  overflow: auto;
+  padding: 22px;
+}
+dialog::backdrop {
+  background: #10203975;
+}
+fieldset {
+  display: grid;
+  gap: 13px;
+  border: none;
+  margin: 14px 0 0;
+  padding: 0;
+  min-width: 0;
+}
+fieldset label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  min-width: 0;
+}
+@media (max-width: 600px) {
+  article {
+    padding: 14px;
+  }
+  .filterbox {
+    width: 100%;
+  }
+  .filterbox input {
+    flex: 1;
+  }
+  .switcher {
+    gap: 0 6px;
+  }
+  .switcher button {
+    font-size: 13px;
+    padding: 8px 4px;
+  }
+  .spreadline {
+    gap: 9px;
+  }
+  .figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Hegu.MES.Domain/Hegu.MES.Domain.csproj" />
+    <ProjectReference Include="../Hegu.MES.Contracts/Hegu.MES.Contracts.csproj" />
+    <InternalsVisibleTo Include="Hegu.MES.Application.Tests" />
+  </ItemGroup>
+</Project>

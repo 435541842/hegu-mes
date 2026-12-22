@@ -1,0 +1,28 @@
+[Unit]
+Description=Hegu read-only industrial collector %i
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=hegu-io
+Group=hegu-io
+WorkingDirectory=/opt/mes/current
+ExecStart=/usr/bin/dotnet /opt/mes/current/worker/Hegu.MES.Worker.dll --collect /etc/mes/io/%i.json
+Restart=on-failure
+RestartSec=15
+KillSignal=SIGINT
+TimeoutStopSec=20
+UMask=0077
+StateDirectory=hegu-io/%i
+StateDirectoryMode=0700
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,57 @@
+import {chromium} from './browser.mjs';
+import assert from 'node:assert/strict';
+const base=process.env.BASE;
+assert.equal(base,'http://127.0.0.1:5281');
+const browser=await chromium.launch({executablePath:process.env.CHROME||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'});
+try {
+  const p=await browser.newPage({viewport:{width:1440,height:920}});
+  const errors=[];
+  p.on('pageerror',e=>errors.push(e.message));
+  p.setDefaultTimeout(8000);
+  const btn=(name,root=p)=>root.getByRole('button',{name,exact:true});
+  assert.equal((await p.request.post(base+'/api/v1/login',{headers:{'X-Mes':'1'},data:{login:'admin'}})).status(),200);
+  await p.goto(base+'/#home');
+  const dialog=p.getByRole('dialog',{name:'消息与待办'});
+  const rows=dialog.locator('article');
+  const show=async()=>{await btn('消息与待办').click();await rows.first().waitFor()};
+  const idle=()=>dialog.locator('.msg-list[aria-busy=false]').waitFor();
+  await show();
+  const n=await rows.count();
+  assert.ok(n>=2);
+  await p.screenshot({path:'.local/v42-inbox.png'});
+  const code=await rows.first().locator('.msg-code').innerText();
+  await btn('标为已读',rows.first()).click();
+  await btn('标为未读',rows.first()).waitFor();
+  await btn('未读').click();await idle();
+  assert.equal(await rows.count(),n-1);
+  await btn('本页标为已读').click();
+  await dialog.getByText('暂无符合条件的消息').waitFor();
+  await p.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
+  await p.reload();await show();
+  assert.equal(await btn('标为未读',dialog).count(),n);
+  await btn('标为未读',rows.first()).click();await idle();
+  await btn('紧急').click();await idle();
+  assert.equal(await dialog.locator('article:not(.urgent)').count(),0);
+  await btn('全部消息').click();await idle();
+  await dialog.getByLabel('消息来源').selectOption('stock');await idle();
+  for(const width of [390,360]){
+    await p.setViewportSize({width,height:844});
+    assert(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+    if(width===390)await p.screenshot({path:'.local/v42-mobile.png'});
+  }
+  await dialog.getByLabel('搜索消息').fill(code);
+  await btn('查询',dialog).click();await idle();
+  assert.equal(await rows.count(),1);
+  await btn('查看库存',rows.first()).click();
+  await p.locator('tr[data-lot="'+code+'"]').waitFor();
+  await show();
+  await p.context().setOffline(true);
+  await dialog.getByText('离线中，联网后自动刷新消息').waitFor();
+  assert.equal(await rows.count(),0);
+  assert(await btn('本页标为已读').isDisabled());
+  await p.context().setOffline(false);
+  await rows.first().waitFor();
+  await btn('关闭消息').click();
+  assert.deepEqual(errors,[]);
+  console.log('Message dialog: keyboard, read persistence, filters, mobile stock drilldown and reconnect passed');
+}finally{await browser.close()}

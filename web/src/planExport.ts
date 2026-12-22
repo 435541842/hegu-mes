@@ -1,0 +1,82 @@
+import type { Row } from './api';
+import { workbook } from './excel';
+self.onmessage = ({ data }: { data: Row }) => {
+  const items = new Map<string, Row>(data.items.map((m: Row) => [m.code, m]));
+  const bytes = workbook([
+    [
+      '计划快照',
+      data.at,
+      '窗口天数',
+      data.days,
+      data.needs.some((n: Row) => n.issue)
+        ? '标准不全，请先复核'
+        : '建议量供复核',
+    ],
+    [
+      '编码',
+      '物料',
+      '单位',
+      '需求',
+      '当前可用',
+      '分配仓存',
+      '预计抵扣',
+      '净缺口',
+      '已批未收',
+      '按时抵扣',
+      '待审批',
+      '建议采购',
+      '自制箱数',
+      '首次缺料日',
+      '异常',
+    ],
+    ...data.suggestions.map((r: Row) => [
+      r.item.code,
+      r.item.name,
+      r.item.unit,
+      r.demand,
+      r.available,
+      r.used,
+      r.expected,
+      r.shortage,
+      r.onOrder,
+      r.covered,
+      r.pending,
+      r.purchase,
+      r.cases,
+      r.day,
+      r.issue,
+    ]),
+    [],
+    [
+      '来源',
+      '需求日',
+      '配方',
+      '层级',
+      '物料',
+      '单位',
+      '需求',
+      '分配仓存',
+      '预计抵扣',
+      '净缺口',
+      '自制配方',
+      '自制箱数',
+      '异常',
+    ],
+    ...data.needs.map((n: Row) => [
+      n.source,
+      n.day,
+      n.product,
+      n.level + 1,
+      n.material,
+      items.get(n.material)?.unit,
+      n.demand,
+      n.stock,
+      n.expected,
+      n.shortage,
+      n.make,
+      n.cases,
+      n.issue,
+    ]),
+  ]);
+  self.postMessage(bytes, { transfer: [bytes.buffer] });
+};

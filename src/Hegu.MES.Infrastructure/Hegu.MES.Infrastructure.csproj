@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Hegu.MES.Application/Hegu.MES.Application.csproj" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="BitMiracle.LibJpeg.NET" Version="1.5.324" />
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.22.0" />
+    <PackageReference Include="Npgsql" Version="10.0.1" />
+    <EmbeddedResource Include="Persistence/schema.sql" LogicalName="Hegu.MES.Infrastructure.schema.sql" />
+    <EmbeddedResource Include="Persistence/Migrations/*.sql" LogicalName="Hegu.MES.Migrations.%(Filename)%(Extension)" />
+    <InternalsVisibleTo Include="Hegu.MES.Api" />
+    <InternalsVisibleTo Include="Hegu.MES.Worker" />
+    <InternalsVisibleTo Include="Hegu.MES.IntegrationTests" />
+    <PackageReference Include="Serilog.Extensions.Logging" Version="10.0.0" />
+    <PackageReference Include="Serilog.Sinks.Console" Version="6.1.1" />
+    <PackageReference Include="Otp.NET" Version="1.4.1" />
+  </ItemGroup>
+</Project>

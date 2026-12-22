@@ -1,0 +1,23 @@
+{
+  "machine":"EQ-01",
+  "protocol":"Modbus TCP",
+  "point":"Line1.Counter",
+  "server":"https://mes.factory.example:5311",
+  "host":"192.0.2.10",
+  "port":502,
+  "tokenFile":"/etc/mes/io/EQ-01.key",
+  "spool":"/var/lib/hegu-io/EQ-01",
+  "intervalSeconds":5,
+  "capacity":20000,
+  "slave":1,
+  "function":4,
+  "address":10,
+  "length":6,
+  "counterWords":2,
+  "lowWordFirst":false,
+  "total":0,
+  "rejects":2,
+  "running":4,
+  "weight":5,
+  "gramsPerUnit":0.1
+}

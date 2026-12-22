@@ -1,0 +1,359 @@
+.studio-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid #d9e4ef;
+  border-radius: 8px;
+  background: #f5f9fd;
+  color: #315371;
+  font-size: 13px;
+  white-space: nowrap;
+  padding: 8px 12px;
+}
+.studio-trigger:hover {
+  border-color: #7bcabc;
+  color: #007766;
+}
+.studio {
+  border: 0;
+  padding: 0;
+  border-radius: 16px;
+  margin: auto;
+  width: min(1150px, 96vw);
+  height: min(830px, 94dvh);
+  max-height: 100%;
+  max-width: 100%;
+  color: #19324b;
+  background: white;
+  box-shadow: 0 22px 70px #16344536;
+  overflow: hidden;
+  font-size: 14px;
+}
+.studio[open] {
+  display: flex;
+  flex-direction: column;
+}
+.studio::backdrop {
+  background: #12304970;
+  backdrop-filter: blur(3px);
+}
+.studio-head,
+.studio-search,
+.studio-tools,
+.studio-page,
+.studio-edit,
+.studio-edit > div,
+.studio-edit label,
+.studio button,
+.studio-search label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.studio-head {
+  border-bottom: 1px solid #dfe7f1;
+  padding: 0 22px;
+  gap: 24px;
+}
+.studio-head .plain {
+  font-size: 15px;
+  color: #4c6681;
+  padding: 17px 3px;
+  font-weight: 600;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+}
+.studio-head .active {
+  color: #007867;
+  border-color: #008974;
+}
+.studio-head button:last-child,
+.studio-page span {
+  margin-left: auto;
+}
+.studio-body {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 18px 22px;
+  overflow: auto;
+}
+.studio button {
+  white-space: nowrap;
+  justify-content: center;
+  gap: 6px;
+}
+.studio button[aria-pressed='true'] {
+  background: #e7f9f3;
+  border-color: #82cabc;
+  color: #076f63;
+}
+.studio-search > * {
+  height: 40px;
+}
+.studio-search label {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid #ccdae7;
+  border-radius: 8px;
+  padding: 0 11px;
+  color: #688099;
+}
+.studio-search label:focus-within {
+  outline: 2px solid #008b78;
+}
+.studio :deep(select),
+.studio input:not([type='checkbox']) {
+  min-width: 0;
+  font-size: 13px;
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid #cfddea;
+  border-radius: 8px;
+  background: white;
+  color: #1d3a56;
+}
+.studio-search label input[type='search'] {
+  border: 0;
+  height: 34px;
+  flex: 1;
+  outline: none;
+  padding: 0;
+}
+.studio-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(138px, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+.studio-filters label {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  color: #47627b;
+}
+.studio-help,
+.studio-page,
+.studio-edit small {
+  font-size: 12px;
+  color: #59728a;
+}
+.studio-help {
+  margin: 10px 0 16px;
+  line-height: 1.65;
+}
+.studio-tools,
+.studio-edit {
+  flex-wrap: wrap;
+}
+.studio-tools select {
+  margin-right: auto;
+  max-width: 100%;
+}
+.studio-page {
+  justify-content: flex-end;
+  padding: 8px 0;
+}
+.studio-page .btn {
+  min-height: 30px;
+  padding: 4px 9px;
+  font-size: 12px;
+}
+.studio-edit {
+  border: 1px solid #dfebf1;
+  background: #f4f8fb;
+  border-radius: 9px;
+  padding: 9px;
+  margin-top: 10px;
+}
+.studio-edit > div {
+  border: 1px solid #dae6ee;
+  background: white;
+  border-radius: 6px;
+  padding: 5px 7px;
+  font-size: 13px;
+  gap: 3px;
+}
+.studio-edit input {
+  accent-color: #008674;
+}
+.studio-edit .plain {
+  width: 24px;
+  height: 24px;
+}
+.studio-table {
+  overflow: auto;
+  min-height: 160px;
+  border: 1px solid #e0e9f0;
+  border-radius: 10px;
+  overscroll-behavior: contain;
+}
+.studio-table table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.studio-table td,
+.studio-table th {
+  font-size: 13px;
+  padding: 12px 13px;
+  white-space: nowrap;
+  text-align: left;
+  border-bottom: 1px solid #e7eef3;
+}
+.studio-table th {
+  position: sticky;
+  top: 0;
+  background: #f3f7fb;
+  color: #4e6680;
+  z-index: 1;
+}
+.studio-table th[aria-sort] button {
+  color: #007262;
+}
+.studio-table th button {
+  font-size: 13px;
+}
+.studio-table tbody tr:hover {
+  background: #f5fcfa;
+}
+.studio-kind {
+  font-size: 12px;
+  color: #315a83;
+  background: #ebf4fc;
+  padding: 4px 8px;
+  border-radius: 5px;
+}
+.studio-empty {
+  color: #6b8093;
+  text-align: center;
+  padding: 30px;
+}
+.studio-error {
+  background: #fff2e9;
+  color: #a33916;
+  padding: 10px 22px;
+}
+@media (max-width: 1150px) {
+  .studio-trigger span {
+    display: none;
+  }
+  .studio-trigger {
+    padding: 7px;
+    border: 0;
+    background: white;
+  }
+}
+@media (max-width: 730px) {
+  .studio {
+    width: 100%;
+    height: 100dvh;
+    border-radius: 0;
+  }
+  .studio-head {
+    padding: 0 13px;
+    gap: 16px;
+  }
+  .studio-body {
+    padding: 12px;
+    display: block;
+  }
+  .studio-search {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .studio-search label {
+    grid-row: 1;
+    grid-column: 1/-1;
+  }
+  .studio-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .studio-tools select {
+    width: 100%;
+  }
+  .studio-tools button {
+    flex: 1;
+  }
+  .studio-page span {
+    margin: 0 auto 0 0;
+  }
+  .studio-table {
+    max-height: 64dvh;
+  }
+  .studio-edit .plain {
+    width: 34px;
+    height: 34px;
+  }
+  .studio button {
+    min-height: 38px;
+  }
+}
+.mobile-sort {
+  display: none;
+}
+@media (max-width: 730px) {
+  .mobile-sort {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .mobile-sort select {
+    flex: 1;
+  }
+  .studio-table {
+    border: 0;
+    max-height: none;
+  }
+  .studio-table table,
+  .studio-table tbody {
+    display: block;
+    min-width: 0;
+  }
+  .studio-table thead {
+    display: none;
+  }
+  .studio-table tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 9px 13px;
+    gap: 8px 12px;
+    border: 1px solid #dae5ee;
+    border-radius: 12px;
+    margin-bottom: 10px;
+  }
+  .studio-table td {
+    display: block;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    border: 0;
+    padding: 3px 0;
+    min-width: 0;
+  }
+  .studio-table td:before {
+    display: block;
+    color: #637992;
+    font-size: 11px;
+    content: attr(data-caption);
+    margin-bottom: 5px;
+  }
+  .studio-table .link {
+    display: block;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: left;
+    min-height: 20px;
+  }
+  .studio-edit {
+    max-height: none;
+  }
+}
+@media (max-width: 440px) {
+  .studio-trigger {
+    width: 26px;
+    padding: 0;
+  }
+}

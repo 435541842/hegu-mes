@@ -1,0 +1,22 @@
+[
+  {
+    "factory": "MAIN", "key": "wx-duty", "channel": "企业微信",
+    "url": "https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=REPLACE"
+  },
+  {
+    "factory": "MAIN", "key": "ding-lead", "channel": "钉钉",
+    "url": "https://oapi.dingtalk.com/robot/send?access_token=REPLACE",
+    "secret": "REPLACE_WITH_SIGNING_SECRET"
+  },
+  {
+    "factory": "MAIN", "key": "mail-night", "channel": "邮件",
+    "host": "smtp.example.invalid", "port": 587,
+    "user": "mes@example.invalid", "secret": "REPLACE",
+    "from": "mes@example.invalid", "to": "duty@example.invalid"
+  },
+  {
+    "factory": "MAIN", "key": "sms-lead", "channel": "短信",
+    "url": "https://sms.example.invalid/notify",
+    "secret": "REPLACE_WITH_GATEWAY_SECRET", "to": "REPLACE_WITH_RECIPIENT"
+  }
+]

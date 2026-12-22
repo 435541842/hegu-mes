@@ -1,0 +1,611 @@
+{
+  "uid": "hegu-mes-66",
+  "title": "禾谷 MES · 生产运行监控",
+  "tags": [
+    "MES"
+  ],
+  "schemaVersion": 39,
+  "timezone": "browser",
+  "refresh": "15s",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "接口吞吐量",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hegu-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "custom": {
+            "fillOpacity": 9,
+            "lineWidth": 2,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "hegu-prometheus"
+          },
+          "legendFormat": "请求数 · {{instance}}",
+          "expr": "sum by (instance) (rate(hegu_http_duration_seconds_count{job=\"hegu-mes\"}[5m]))"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "hegu-prometheus"
+          },
+          "legendFormat": "服务错误 · {{instance}}",
+          "expr": "sum by (instance) (rate(hegu_http_errors_total{job=\"hegu-mes\"}[5m]))"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "接口响应分位数",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hegu-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "fillOpacity": 9,
+            "lineWidth": 2,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "hegu-prometheus"
+          },
+          "legendFormat": "P95 · {{instance}}",
+          "expr": "histogram_quantile(0.95, sum by (instance,le) (rate(hegu_http_duration_seconds_bucket{job=\"hegu-mes\"}[5m])))"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "hegu-prometheus"
+          },
+          "legendFormat": "P99 · {{instance}}",
+          "expr": "histogram_quantile(0.99, sum by (instance,le) (rate(hegu_http_duration_seconds_bucket{job=\"hegu-mes\"}[5m])))"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "扫码并发与排队",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hegu-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "fillOpacity": 9,
+            "lineWidth": 2,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "hegu-prometheus"
+          },
+          "legendFormat": "占用 · {{instance}}",
+          "expr": "hegu_scan_active{job=\"hegu-mes\"}"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "hegu-prometheus"
+          },
+          "legendFormat": "排队 · {{instance}}",
+          "expr": "hegu_scan_waiting{job=\"hegu-mes\"}"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "hegu-prometheus"
+          },
+          "legendFormat": "上限 · {{instance}}",
+          "expr": "hegu_scan_limit{job=\"hegu-mes\"}"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "扫码异常 · 近 5 分钟",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hegu-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "fillOpacity": 9,
+            "lineWidth": 2,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "hegu-prometheus"
+          },
+          "legendFormat": "拒绝 · {{instance}}",
+          "expr": "increase(hegu_scan_rejected_total{job=\"hegu-mes\"}[5m])"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "hegu-prometheus"
+          },
+          "legendFormat": "锁超时 · {{instance}}",
+          "expr": "increase(hegu_scan_lock_timeouts_total{job=\"hegu-mes\"}[5m])"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "数据库连接与锁等待",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hegu-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "fillOpacity": 9,
+            "lineWidth": 2,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "hegu-prometheus"
+          },
+          "legendFormat": "会话 · {{instance}}",
+          "expr": "hegu_db_sessions{job=\"hegu-mes\"}"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "hegu-prometheus"
+          },
+          "legendFormat": "余量 · {{instance}}",
+          "expr": "hegu_db_headroom{job=\"hegu-mes\"}"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "hegu-prometheus"
+          },
+          "legendFormat": "锁等待 · {{instance}}",
+          "expr": "hegu_db_lock_waiters{job=\"hegu-mes\"}"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "数据库慢操作与采集失败 · 近 5 分钟",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hegu-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "fillOpacity": 9,
+            "lineWidth": 2,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "hegu-prometheus"
+          },
+          "legendFormat": "慢操作 · {{instance}}",
+          "expr": "increase(hegu_db_slow_total{job=\"hegu-mes\"}[5m])"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "hegu-prometheus"
+          },
+          "legendFormat": "采集失败 · {{instance}}",
+          "expr": "increase(hegu_sample_failures_total{job=\"hegu-mes\"}[5m])"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "CPU 与内存使用率",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hegu-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "fillOpacity": 9,
+            "lineWidth": 2,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "hegu-prometheus"
+          },
+          "legendFormat": "进程 CPU · {{instance}}",
+          "expr": "hegu_process_cpu_percent{job=\"hegu-mes\"}"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "hegu-prometheus"
+          },
+          "legendFormat": "主机 CPU · {{instance}}",
+          "expr": "hegu_host_cpu_percent{job=\"hegu-mes\"}"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "hegu-prometheus"
+          },
+          "legendFormat": "主机内存 · {{instance}}",
+          "expr": "hegu_host_memory_used_percent{job=\"hegu-mes\"}"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "任务盘可用空间与驻留内存",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hegu-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "custom": {
+            "fillOpacity": 9,
+            "lineWidth": 2,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "hegu-prometheus"
+          },
+          "legendFormat": "可用空间 · {{instance}}",
+          "expr": "hegu_disk_available_bytes{job=\"hegu-mes\"}"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "hegu-prometheus"
+          },
+          "legendFormat": "进程驻留 · {{instance}}",
+          "expr": "hegu_process_resident_bytes{job=\"hegu-mes\"}"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "网络流量",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hegu-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps",
+          "custom": {
+            "fillOpacity": 9,
+            "lineWidth": 2,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "hegu-prometheus"
+          },
+          "legendFormat": "接收 · {{instance}}",
+          "expr": "hegu_network_receive_bytes_per_second{job=\"hegu-mes\"}"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "hegu-prometheus"
+          },
+          "legendFormat": "发送 · {{instance}}",
+          "expr": "hegu_network_transmit_bytes_per_second{job=\"hegu-mes\"}"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "后台与采样状态",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hegu-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 32,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "fillOpacity": 9,
+            "lineWidth": 2,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "hegu-prometheus"
+          },
+          "legendFormat": "后台在线 · {{instance}}",
+          "expr": "hegu_worker_up{job=\"hegu-mes\"}"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "hegu-prometheus"
+          },
+          "legendFormat": "样本有效 · {{instance}}",
+          "expr": "hegu_sample_fresh{job=\"hegu-mes\"}"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "hegu-prometheus"
+          },
+          "legendFormat": "流复制备库 · {{instance}}",
+          "expr": "hegu_streaming_replicas{job=\"hegu-mes\"}"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "hegu-prometheus"
+          },
+          "legendFormat": "采集可达 · {{instance}}",
+          "expr": "up{job=\"hegu-mes\"}"
+        }
+      ]
+    }
+  ]
+}

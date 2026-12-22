@@ -1,0 +1,19 @@
+[Unit]
+Description=HeGu MES coordinated recovery snapshot and off-site verification
+After=network-online.target
+RequiresMountsFor=/mnt/mes-backup /mnt/mes-mirror /var/lib/hegu/dr-status
+
+[Service]
+Type=oneshot
+User=mes-backup
+UMask=0077
+EnvironmentFile=/etc/mes/recovery.env
+Environment=MES_BACKUP_DIR=/mnt/mes-backup MES_DR_MIRROR=/mnt/mes-mirror MES_DR_STATUS=/var/lib/hegu/dr-status
+ExecStartPre=/usr/bin/mountpoint -q /mnt/mes-backup
+ExecStartPre=/usr/bin/mountpoint -q /mnt/mes-mirror
+ExecStart=/usr/bin/python3 -B /opt/mes/current/ops/continuity.py snapshot
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/mnt/mes-backup /mnt/mes-mirror /var/lib/hegu/dr-status
+
