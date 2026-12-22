@@ -116,6 +116,17 @@ if (phase === 'alert') {
   await review.api('launch',{id:randomUUID(),item:'整体验收',decision:'签核',revision,evidence:'隔离演练复核'})
   const signedBoard=await site.api('launch')
   assert(signedBoard.ready)
+  assert(!signedBoard.expansion.admitted && !signedBoard.expansion.qualified)
+  assert.deepEqual(signedBoard.facts.assessment.shifts,[])
+  await site.api('launch',{id:randomUUID(),revision:signedBoard.revision,item:'扩线准入',decision:'通过',
+    assessment:signedBoard.facts.assessment.token,evidence:'仅有单批未完成整班'},409)
+  const afterDenied=await peer.api('launch')
+  assert.equal(afterDenied.revision,signedBoard.revision)
+  assert(!afterDenied.expansion.admitted)
+  writeFileSync(lab+'/assessment.json',JSON.stringify({line:afterDenied.line,
+    fullSigned:afterDenied.signed,shifts:afterDenied.facts.assessment.shifts.length,
+    admitted:afterDenied.expansion.admitted,deniedWithoutShift:true,revisionUnchanged:true},null,2))
+  console.log('未完成整班时正式入口拒绝扩线')
   assert.equal(signedBoard.report.snapshot.trial.batch.code,batch)
   assert.equal(signedBoard.report.snapshot.limit,1)
   assert.equal(signedBoard.report.snapshot.proofs.length,16)

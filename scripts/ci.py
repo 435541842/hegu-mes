@@ -74,7 +74,7 @@ def test_counts(folder):
         suites = {item.attrib['storage'].split('/')[-1] for item in run.findall('.//{*}UnitTest')}
         insist(len(suites) == 1, '无法识别测试程序集')
         result[suites.pop().lower()] = int(stats['passed'])
-    for key, minimum in [('domain.tests', 340), ('application.tests', 25), ('integrationtests', 46), ('architecturetests', 19)]:
+    for key, minimum in [('domain.tests', 358), ('application.tests', 25), ('integrationtests', 47), ('architecturetests', 19)]:
         insist(result.get('hegu.mes.' + key + '.dll', 0)
                >= minimum, '回归集缺失或缩小 ' + key)
     return result
@@ -238,8 +238,12 @@ class Pipeline:
         insist(inspection['release']==VERSION and 'production' in inspection['failed'] and pilot == dict(
             line=1, feeds=2, confirmed=10, eligible=True, inspected=True, released=True, labRejected=True),
             '单线试运行或隔离环境拦截证据缺失')
+        expansion = json.loads((lab/'assessment.json').read_bytes())
+        insist(expansion == dict(line=1, fullSigned=True, shifts=0, admitted=False, deniedWithoutShift=True,
+               revisionUnchanged=True), '未完班扩线拦截未通过')
+        self.report['expansion'] = expansion
         self.report['pilot'] = pilot
-        for name in ('trial.json', 'inspect.json'):
+        for name in ('trial.json', 'inspect.json', 'assessment.json'):
             shutil.copyfile(lab/name, self.out/name)
         self.report['reconciliation'] = {k: v['rows'] for k,v in manifest['tables'].items()}
         self.report['scan'] = performance(json.loads((lab/'capacity.json').read_bytes()))

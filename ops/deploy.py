@@ -15,7 +15,7 @@ import tempfile
 import time
 from urllib.parse import urlsplit
 
-VERSION = "7.1.0"
+VERSION = "7.2.0"
 SERVICES = ("mes.service", "mes-worker.service")
 APPROVER = Path("/etc/mes/release-approver.pem")
 RELEASE_STEPS = ("source dependencies web package pda ha postgres dotnet business concurrency observability "
@@ -40,6 +40,8 @@ BUSINESS_TABLES = set(("materials products lots orders batches purchase_orders a
 def validate_report(report, digest, schema):
     require(report.get("pilot") == dict(line=1, feeds=2, confirmed=10, eligible=True,
             inspected=True, released=True, labRejected=True), "缺少单线试运行或隔离环境拦截证据")
+    require(report.get("expansion") == dict(line=1, fullSigned=True, shifts=0, admitted=False,
+            deniedWithoutShift=True, revisionUnchanged=True), "缺少未完班扩线拦截证据")
     balances = report.get("reconciliation")
     require(isinstance(balances, dict) and balances.keys() == BUSINESS_TABLES
             and all(type(v) is int and v >= 0 for v in balances.values())

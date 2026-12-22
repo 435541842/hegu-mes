@@ -88,7 +88,8 @@ with tempfile.TemporaryDirectory() as temporary:
     shutil.copyfile(archive,root/name)
     report = dict(mode="release", version=deploy.VERSION, status="passed", artifacts={name:digest},
                   steps=[dict(name=s,status="passed") for s in deploy.RELEASE_STEPS],
-                  schema=deploy.checksum(files["SCHEMA256"]), recoveryRows=1, pilot=dict(line=1, feeds=2, confirmed=10, eligible=True, inspected=True, released=True, labRejected=True),
+                  schema=deploy.checksum(files["SCHEMA256"]), recoveryRows=1, expansion=dict(line=1, fullSigned=True, shifts=0, admitted=False,
+                  deniedWithoutShift=True, revisionUnchanged=True), pilot=dict(line=1, feeds=2, confirmed=10, eligible=True, inspected=True, released=True, labRejected=True),
                   reconciliation=dict.fromkeys(deploy.BUSINESS_TABLES,1),
                   scan=dict(verdict="within-target", errors=0, clients=30, seconds=30, expected=900,
                             retries=90, latency=dict(samples=900,p95Ms=100,p99Ms=180)))

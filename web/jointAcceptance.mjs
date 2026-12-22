@@ -155,7 +155,7 @@ values(gen_random_uuid(),'B-2',1,1,'待质审','leader','试点','A'),
 (gen_random_uuid(),'B-3',1,2,'待终审','qc','试点','E'),
 (gen_random_uuid(),'B-3',1,3,'已归档','admin','试点','F');
 insert into ops_alerts(rehearsal,code,title,severity,release,state,active,detail)
-values(false,'trial60','运维隔离演练','严重','7.1.0','待认领',true,'正式环境隔离');
+values(false,'trial60','运维隔离演练','严重','7.2.0','待认领',true,'正式环境隔离');
 `);
 const risky = await read();
 for (const k of [
@@ -292,6 +292,16 @@ update ops_alerts set active=false,recovered=now() where active and rehearsal;
       .getByRole('region', { name: '单线试运行记录' })
       .getByText('演练 · 未完成实产核对')
       .waitFor();
+    const shiftRegion = finalPage.getByRole('region', {
+      name: '整班核账与扩线准入',
+    });
+    await shiftRegion.getByText(/尚无签核后完整结束的班次/).waitFor();
+    assert(
+      await shiftRegion
+        .getByRole('button', { name: '提交整班核账' })
+        .isDisabled(),
+    );
+    await save(finalPage, 'shifts');
     await finalPage.close();
   } else await action(revision, '单线试点', '签核', '仅在单线演练 E70');
   const trial = await read();
@@ -335,6 +345,8 @@ update ops_alerts set active=false,recovered=now() where active and rehearsal;
       'TR-06',
       '试点核账 E70',
       '试运行起点',
+      '整班核账',
+      '班次凭据',
       '节点试点限制',
       '试点产线',
       '整体验收',
@@ -353,9 +365,25 @@ update ops_alerts set active=false,recovered=now() where active and rehearsal;
       ),
     );
     await save(q, 'mobile');
+    await btn(q, '验收登记').click();
+    await btn(q, '提交整班核账').click();
+    await q.getByLabel('验收证据').fill('独立扩线核账演练 E72');
+    await btn(q, '确认通过').click();
+    await btn(q, '批准扩线').waitFor();
+    assert(await btn(q, '批准扩线').isDisabled());
+    assert(
+      await q.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth + 1,
+      ),
+    );
+    await save(q, 'assessment-mobile');
+    await btn(q, '撤回扩线核账').click();
+    await q.getByLabel('验收证据').fill('撤回测试核账 E72');
+    await btn(q, '确认撤回').click();
+    await btn(q, '提交整班核账').waitFor();
     assert.deepEqual(errors, []);
   }
-  await action(signed.revision, '整体验收', '撤回', '演练结束撤回');
+  await action((await read()).revision, '整体验收', '撤回', '演练结束撤回');
   for (let k = 0; k < 21; k++)
     await action(
       (await read()).revision,

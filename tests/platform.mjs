@@ -102,7 +102,7 @@ await send('photos/' + secret, undefined, 404)
 const spec = await docs('/openapi/v1.json')
 assert.equal(spec.status, 200, spec.ok ? '' : await spec.text())
 const { paths, components, info } = await spec.json()
-assert.equal(info.version, '7.1.0')
+assert.equal(info.version, '7.2.0')
 const previousRoutes = readFileSync(new URL('./fixtures/6.1.0-routes.txt', import.meta.url), 'utf8').trim().split(/\r?\n/)
 const actualRoutes = Object.entries(paths).flatMap(([path, methods]) =>
   Object.keys(methods).map(method => method.toUpperCase() + ' ' + path))

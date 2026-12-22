@@ -3,6 +3,7 @@ import { computed, onUnmounted, ref, watch } from 'vue';
 import { request, date, type Row } from './api';
 import { download } from './excel';
 import TrialEvidence from './TrialEvidence.vue';
+import ShiftEvaluation from './ShiftEvaluation.vue';
 import PilotGate from './PilotGate.vue';
 import { signedWorkbook } from './launchWorkbook';
 const props = defineProps<{ session: Row; offline: boolean }>();
@@ -59,6 +60,7 @@ const active = computed(() =>
   counters.filter(([k]) => board.value?.facts[k] > 0),
 );
 function actions(key: string) {
+  if (key === '试运行异常') return decisions(key);
   const choices = decisions(key);
   return board.value?.pilotSigned
     ? choices.filter((d) => d !== '整改')
@@ -84,6 +86,38 @@ function viewReport(h: Row) {
 function trialRows(s: Row) {
   const t = s.trial;
   return [
+    ...(s.assessment
+      ? [
+          [
+            '整班核账',
+            '试点线',
+            s.assessment.line,
+            '全厂签核流水',
+            s.fullSeq || '',
+          ],
+          [
+            '生产日',
+            '班次',
+            '投料 / 补传',
+            '交班确认 / 当前确认',
+            '待确认量',
+            '成品批次',
+            '交班 / 接班',
+            '待处理',
+          ],
+          ...s.assessment.shifts.map((r: Row) => [
+            r.day,
+            r.shift,
+            r.feeds + ' / ' + r.synced,
+            (r.captured ?? '—') + ' / ' + r.confirmed,
+            r.pending,
+            r.batches,
+            (r.submitted_by || '—') + ' / ' + (r.accepted_by || '—'),
+            r.gaps.join('、') || '核账通过',
+          ]),
+          ['班次凭据', s.assessment.token],
+        ]
+      : []),
     ['节点试点限制', s.limit ? s.limit + ' 号线' : '未启用'],
     ...(t
       ? [
@@ -243,7 +277,9 @@ const status = computed(() =>
   stale.value
     ? '快照已过期，请刷新'
     : board.value?.ready
-      ? '签核有效'
+      ? board.value.expansion.admitted
+        ? '已批准扩线'
+        : '全厂签核有效，尚未批准扩线'
       : board.value?.demo
         ? '仅供演练'
         : board.value?.blockers.length
@@ -286,6 +322,9 @@ async function run(mode = 'refresh') {
         ...(item.value === '试点运行复盘'
           ? { batch: board.value.facts.trial?.batch?.code || '' }
           : {}),
+        ...(item.value === '扩线准入' && decision.value !== '撤回'
+          ? { assessment: board.value.facts.assessment.token }
+          : {}),
         ...(item.value === '试点产线' ? { line: line.value } : {}),
         decision: decision.value,
         evidence: note.value.trim(),
@@ -319,6 +358,15 @@ async function run(mode = 'refresh') {
     window.clearTimeout(expiry);
     expiry = window.setTimeout(() => {
       stale.value = true;
+      if (
+        tab.value === '验收登记' &&
+        !item.value &&
+        board.value?.pilotSigned &&
+        !pending.value &&
+        !props.offline &&
+        !document.hidden
+      )
+        void run();
     }, 60000);
     history.value = more ? [...history.value, ...data.history] : data.history;
     item.value = note.value = '';
@@ -616,6 +664,14 @@ function exportSheet() {
           :open="tasks.length"
           @choose="choose"
         />
+        <ShiftEvaluation
+          v-if="tab === '验收登记' && !item && board.facts.assessment"
+          :result="board.facts.assessment"
+          :board="board"
+          :user="session.user"
+          :blocked="blocked || stale"
+          @choose="choose"
+        />
         <form v-if="item" class="entry" @submit.prevent="run('save')">
           <h3>
             {{ item }} · {{ decision }} ·
@@ -632,6 +688,13 @@ function exportSheet() {
           />
           <p v-if="item === '试点运行复盘'">
             登记试点班次、批次、产量与库存核对、异常处置和扩线建议的证据编号。
+          </p>
+          <ShiftEvaluation
+            v-if="item === '扩线准入' && board.facts.assessment"
+            :result="board.facts.assessment"
+          />
+          <p v-if="item === '扩线准入'">
+            请登记现场核账依据和扩线变更单号。批准不会自动开放其他产线。
           </p>
           <div class="assign" v-if="decision === '整改'">
             <label
@@ -708,7 +771,11 @@ function exportSheet() {
             <div>
               <b>{{ k }}</b>
               <small>{{
-                board.deferrable.includes(k) ? '试点可登记延期' : '试点前必过'
+                k === '试运行异常'
+                  ? '须复验关闭'
+                  : board.deferrable.includes(k)
+                    ? '试点可登记延期'
+                    : '试点前必过'
               }}</small>
               <p v-if="latest(k)">
                 {{ latest(k).decision }} · {{ latest(k).actor }} ·
@@ -734,7 +801,7 @@ function exportSheet() {
               </p>
               <p v-else>未登记</p>
             </div>
-            <div v-if="!board.signed" class="tools">
+            <div v-if="!board.signed || k === '试运行异常'" class="tools">
               <button
                 v-for="d in actions(k)"
                 class="btn"
@@ -758,7 +825,10 @@ function exportSheet() {
               blocked ||
               stale ||
               (!board.signed &&
-                (!board.complete || !board.reviewed || !!board.blockers.length))
+                (!board.complete ||
+                  !board.reviewed ||
+                  !!board.blockers.length ||
+                  board.expansion.unresolved))
             "
             @click="choose('整体验收', board.signed ? '撤回' : '签核')"
           >
@@ -801,6 +871,10 @@ function exportSheet() {
             v-if="shown.snapshot.trial"
             :trial="shown.snapshot.trial"
             :demo="board.demo"
+          />
+          <ShiftEvaluation
+            v-if="shown.snapshot.assessment"
+            :result="shown.snapshot.assessment"
           />
           <h3>验收证据 · {{ shown.snapshot.proofs.length }} 项</h3>
           <div class="proof" v-for="e in shown.snapshot.proofs" :key="e.seq">

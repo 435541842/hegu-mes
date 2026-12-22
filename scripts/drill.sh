@@ -168,7 +168,7 @@ fi
 node tests/drill.mjs alert
 (cd "$app_dir"; exec dotnet "$worker_assembly") >>"$lab/worker.log" 2>&1 &
 worker=$!
-awaitsql 1 "select exists(select 1 from worker_pulse where version='7.1.0')"
+awaitsql 1 "select exists(select 1 from worker_pulse where version='7.2.0')"
 CURL_CA_BUNDLE="$lab/tls.crt" MES_CHECK_WORKER=1 bash ops/check-entry.sh https://127.0.0.1:5911 https://127.0.0.1:5912
 CURL_CA_BUNDLE="$lab/tls.crt" bash ops/check-pilot.sh 1 https://127.0.0.1:5911 https://127.0.0.1:5912 https://127.0.0.1:5921 https://127.0.0.1:5922
 if CURL_CA_BUNDLE="$lab/tls.crt" MES_EXPECT_PILOT_LINE=2 bash ops/check-entry.sh https://127.0.0.1:5911 https://127.0.0.1:5912 > "$lab/wrong-line.log" 2>&1; then exit 1; fi

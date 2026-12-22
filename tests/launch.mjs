@@ -50,7 +50,7 @@ assert(initial.facts.worker);
 assert.deepEqual(initial.blockers, []);
 assert.equal(Object.keys(initial.facts.refs).length, 17);
 assert(initial.admins.includes(admin2.login));
-assert.equal(initial.release, '7.1.0');
+assert.equal(initial.release, '7.2.0');
 const write = (revision, data, status = 200) =>
   api(path, { id: randomUUID(), revision, ...data }, status);
 await write(0, sign, 409);
@@ -159,7 +159,58 @@ assert(proofs.every((r) => r.decision === '通过'));
 assert.equal(proofs.find((r) => r.item === fix.item).owner, admin2.login);
 await write(approval.revision, { ...record, id: randomUUID() }, 409);
 await write(approval.revision, { ...pilot, decision: '撤回' }, 409);
-const withdrawn = await write(approval.revision, { ...sign, decision: '撤回' });
+const gate = (decision) => ({
+  item: '扩线准入',
+  decision,
+  evidence,
+  ...(decision === '撤回' ? {} : { assessment: signed.facts.assessment.token }),
+});
+assert.equal(signed.facts.assessment.shifts.length, 0);
+assert(!signed.expansion.admitted);
+await write(approval.revision, gate('签核'), 409);
+await write(approval.revision, { ...gate('通过'), assessment: 'old' }, 409);
+const filing = { ...gate('通过'), id: randomUUID() };
+const applied = await write(approval.revision, filing);
+assert.deepEqual(await write(approval.revision, filing), applied);
+await write(approval.revision, { ...filing, assessment: 'changed' }, 409);
+await write(applied.revision, gate('签核'), 403);
+await login('admin');
+const admitted = await write(applied.revision, gate('签核'));
+const demoGate = await read();
+assert.equal(demoGate.expansion.status, '签核');
+assert(!demoGate.expansion.admitted);
+assert.equal(demoGate.report.snapshot.fullSeq, approval.revision);
+const incident = (decision) => ({ item: '试运行异常', decision, evidence });
+const assignedIssue = await write(admitted.revision, {
+  ...incident('整改'),
+  owner: admin2.login,
+  hours: 2,
+});
+const stopped = await read();
+assert(
+  stopped.expansion.unresolved &&
+    !stopped.expansion.qualified &&
+    !stopped.expansion.status,
+);
+await write(assignedIssue.revision, gate('通过'), 409);
+await write(assignedIssue.revision, incident('提交复验'), 403);
+await api('login', admin2);
+const submittedIssue = await write(
+  assignedIssue.revision,
+  incident('提交复验'),
+);
+await write(submittedIssue.revision, incident('通过'), 403);
+await login('admin');
+const fixed = await write(submittedIssue.revision, incident('通过'));
+await write(fixed.revision, gate('签核'), 409);
+const newCheck = await write(fixed.revision, gate('通过'));
+await api('login', admin2);
+await write(newCheck.revision, gate('签核'), 403);
+const cancelled = await write(newCheck.revision, gate('撤回'));
+const withdrawn = await write(cancelled.revision, {
+  ...sign,
+  decision: '撤回',
+});
 await write(withdrawn.revision, { ...pilot, decision: '撤回' });
 assert(!(await read()).reviewed);
 assert(!(await read()).signed);
@@ -174,10 +225,22 @@ for (let k = 0; k < 11; k++)
 const last = await read();
 assert.equal(last.history.length, 20);
 assert(last.more && !last.complete);
-const tail = await api(path + '?before=' + last.history.at(-1).seq);
-assert(!tail.more && tail.history.at(-1).item === '试点产线');
+let page = last;
+const archive = [...last.history];
+while (page.more) {
+  const cursor = archive.at(-1).seq;
+  page = await api(path + '?before=' + cursor);
+  assert(
+    page.history.length &&
+      page.history[0].seq < cursor &&
+      page.history.length <= 20,
+  );
+  archive.push(...page.history);
+}
+assert(archive.length > 40 && archive.at(-1).item === '试点产线');
+assert.equal(new Set(archive.map((e) => e.seq)).size, archive.length);
 assert.deepEqual(
-  last.history.find((e) => e.seq === approval.revision).snapshot.proofs,
+  archive.find((e) => e.seq === approval.revision).snapshot.proofs,
   proofs,
 );
 await api('launch/purchase?po=missing', undefined, 404);
