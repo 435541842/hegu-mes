@@ -120,6 +120,8 @@ if (phase === 'alert') {
   assert.deepEqual(signedBoard.facts.assessment.shifts,[])
   await site.api('launch',{id:randomUUID(),revision:signedBoard.revision,item:'扩线准入',decision:'通过',
     assessment:signedBoard.facts.assessment.token,evidence:'仅有单批未完成整班'},409)
+  await site.api('launch',{id:randomUUID(),revision:signedBoard.revision,item:'灰度投产',decision:'通过',
+    rollout:{action:'建批',wave:0,lines:[2,3]},evidence:'未批准不得绕过准入'},409)
   const afterDenied=await peer.api('launch')
   assert.equal(afterDenied.revision,signedBoard.revision)
   assert(!afterDenied.expansion.admitted)

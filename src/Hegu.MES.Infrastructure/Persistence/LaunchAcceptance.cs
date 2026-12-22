@@ -1,6 +1,7 @@
 namespace Hegu.MES.Infrastructure;
 
 using Npgsql;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 
 sealed class LaunchAcceptance(NpgsqlDataSource source,bool demo)
@@ -74,6 +75,9 @@ sealed class LaunchAcceptance(NpgsqlDataSource source,bool demo)
                     and seq>coalesce((select seq from scope),0) order by item,seq desc
             )
             select coalesce((select line from scope),0) line,
+                (select h.snapshot->'rollout' from recent r join launch_history h using(seq)
+                    where r.item='灰度投产' and r.seq>(select seq from recent
+                        where item='单线试点' and decision='签核')) rollout,
                 (select h.snapshot->'assessment'->>'token' from recent r join launch_history h using(seq)
                     where r.item='扩线准入') assessed,
                 (select h.snapshot->'trial' from recent r join launch_history h using(seq)
@@ -85,7 +89,7 @@ sealed class LaunchAcceptance(NpgsqlDataSource source,bool demo)
                     where release=@release and rehearsal=@demo and item in ('整体验收','单线试点','扩线准入') and decision='签核'
                     order by seq desc limit 1) h) report,
                 coalesce((select jsonb_agg(r order by seq desc) from recent r
-                    where item<>'试点运行复盘' or seq>(select seq from recent where item='单线试点' and decision='签核')),'[]') entries,
+                    where item<>'灰度投产' and (item<>'试点运行复盘' or seq>(select seq from recent where item='单线试点' and decision='签核'))),'[]') entries,
                 coalesce((select jsonb_agg(h order by seq desc) from (
                     select seq,item,decision,actor,evidence,created,snapshot,owner,due,hours from launch_history
                     where release=@release and rehearsal=@demo and (@before=0 or seq<@before)
@@ -133,8 +137,14 @@ sealed class LaunchAcceptance(NpgsqlDataSource source,bool demo)
         var qualified=ready && !unresolved && (demo || (PilotRun.Limit==line && assessment?.Flag("eligible")==true));
         facts["assessment"]=assessment;
         facts["fullSeq"]=Sequence(LaunchReview.Full);
+        var credential=pilotSigned ? await PilotRun.CurrentAdmission(db,Sequence(LaunchReview.Pilot),demo) : 0;
+        var permit=qualified && unchanged && latest is {Decision:"签核",Fresh:true}
+            ? credential : 0;
         var expansion=new {status=latest?.Decision??"", fresh=latest?.Fresh==true,
-            unchanged,qualified,unresolved,admitted=!demo && qualified && unchanged && latest is {Decision:"签核",Fresh:true}};
+            unchanged,qualified,unresolved,admitted=!demo && permit>0};
+        var plan=state["rollout"]?.Deserialize<RolloutPlan>(ProgressiveRollout.Web)??RolloutPlan.Empty;
+        var rollout=new ProgressiveRollout(plan.AtCredential(credential),pilotSigned ? Sequence(LaunchReview.Pilot) : 0,
+            line,permit,demo);
         if(input==null){
             var admins=await db.Get("""
                 select array(select login from users where role_key='admin' and enabled
@@ -146,10 +156,10 @@ sealed class LaunchAcceptance(NpgsqlDataSource source,bool demo)
             return new{release=Version,demo,revision,admins=admins["names"],report=state["report"],entries=state["entries"],history,more,complete,signed,
                 line,pilotSigned,reviewed,missing,deferrable=LaunchReview.Deferrable,
                 pilotReady=!demo && pilotSigned && missing.Length==0 && clear,
-                ready=!demo && ready,expansion,items=LaunchReview.Items,facts,blockers};
+                ready=!demo && ready,expansion,rollout=await rollout.View(db),items=LaunchReview.Items,facts,blockers};
         }
         // Persist only the selected line. A report must not depend on later configuration changes.
-        facts.Remove("lines");
+        if(input.Item!=RolloutPlan.Item)facts.Remove("lines");
         var actor=user.Login;
         var evidence=input.Evidence?.Trim()??"";
         if(input.Id==Guid.Empty || evidence.Length is <4 or >300 || evidence.Any(char.IsControl))
@@ -164,10 +174,12 @@ sealed class LaunchAcceptance(NpgsqlDataSource source,bool demo)
         var incident=input.Item==ExpansionReview.Issue;
         var assessmentId=input.Assessment??"";
         if((!admission || input.Decision=="撤回") && assessmentId!="")throw new Rule("仅扩线核账或签核可指定班次凭据");
-        var values=new{batch,assessmentId,input.Line,input.Id,input.Item,input.Decision,actor,evidence,input.Revision,release=Version,demo,owner,input.Hours};
+        var command=ProgressiveRollout.Validate(input);
+        var values=new{command,batch,assessmentId,input.Line,input.Id,input.Item,input.Decision,actor,evidence,input.Revision,release=Version,demo,owner,input.Hours};
         var old=await db.One("""
             select seq,actor=@actor and item=@item and decision=@decision and previous=@revision and
                 rehearsal=@demo and release=@release and evidence=@evidence and
+                (item<>'灰度投产' or snapshot->'command'=nullif(@command,'')::jsonb) and
                 (item<>'扩线准入' or decision='撤回' or snapshot->'assessment'->>'token'=@assessmentId) and
                 (item<>'试点运行复盘' or coalesce(snapshot->>'reviewBatch','')=@batch) and
                 (@line=0 or (snapshot->>'pilotLine')::int=@line) and
@@ -181,6 +193,12 @@ sealed class LaunchAcceptance(NpgsqlDataSource source,bool demo)
         if(selecting && PilotRun.Limit>0 && line!=PilotRun.Limit)throw new Rule("请选择部署配置指定的试点线",409);
         if(selecting && (facts["scope"]==null || line==(int)state.Num("line")))throw new Rule("请选择不同且存在的试点产线");
         if(line==0)throw new Rule("请先登记试点产线",409);
+        if(input.Item==RolloutPlan.Item)
+        {
+            var saved=await rollout.Save(db,input,facts,actor,evidence);
+            await tx.CommitAsync(ct);
+            return new{revision=saved};
+        }
         if(admission)
         {
             if(input.Decision!="撤回" && (token=="" || assessmentId!=token))

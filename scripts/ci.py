@@ -74,7 +74,7 @@ def test_counts(folder):
         suites = {item.attrib['storage'].split('/')[-1] for item in run.findall('.//{*}UnitTest')}
         insist(len(suites) == 1, '无法识别测试程序集')
         result[suites.pop().lower()] = int(stats['passed'])
-    for key, minimum in [('domain.tests', 358), ('application.tests', 25), ('integrationtests', 47), ('architecturetests', 19)]:
+    for key, minimum in [('domain.tests', 365), ('application.tests', 25), ('integrationtests', 47), ('architecturetests', 19)]:
         insist(result.get('hegu.mes.' + key + '.dll', 0)
                >= minimum, '回归集缺失或缩小 ' + key)
     return result
@@ -276,6 +276,12 @@ class Pipeline:
             if (self.src/'.local/pgdata/postmaster.pid').exists():
                 self.step('stop-db',lambda: self.run('bash','scripts/db.sh','stop'))
         if release:
+            sample = json.loads((self.src/'.local/rollout.json').read_bytes())
+            insist(sample.pop('release')==VERSION and sample.pop('checks')>40 and sample==dict(
+                demo=True,pilot=1,waves=2,independent=True,reconciled=True,shiftPause=True,renewed=True,accepted=9,partialRollback=10,
+                waveRollback=[10,11],remaining=[9],final=[]), '灰度放线及回退验证不完整')
+            self.report['rollout'] = sample
+            shutil.copyfile(self.src/'.local/rollout.json', self.out/'rollout.json')
             self.report['artifacts'] = {p.name:digest(p) for p in sorted(self.candidate.iterdir())}
             self.report['status'] = 'passed'
             write(self.candidate/'release.json', self.report)

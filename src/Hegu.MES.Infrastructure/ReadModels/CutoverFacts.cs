@@ -17,6 +17,12 @@ static class CutoverFacts
             from identity_policy where id=1) s) security,
         (select coalesce(jsonb_agg(x order by id),'[]') from (
             select l.id,l.name,
+                exists(select 1 from line_cases c where c.line=l.id and c.resumed is null) paused,
+                exists(select 1 from andon_calls c where c.line=l.id and c.closed is null) calling,
+                (select count(*) from orders o where o.line=l.id and o.state='生产中') running,
+                (select count(*) from grants g join allocations a on a.id=g.allocation
+                    join batches b on b.code=a.batch join orders o on o.code=b.wo
+                    where o.line=l.id and g.active) offline,
                 (select count(*) from terminals t where t.line=l.id and t.active) paired,
                 (select count(*) from device_faults f where f.line=l.id and f.closed is null) faults,
                 exists(select from terminals t where t.line=l.id and t.active and t.proof is not null

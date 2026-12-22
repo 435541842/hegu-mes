@@ -4,6 +4,7 @@ import { request, date, type Row } from './api';
 import { download } from './excel';
 import TrialEvidence from './TrialEvidence.vue';
 import ShiftEvaluation from './ShiftEvaluation.vue';
+import RolloutBoard from './RolloutBoard.vue';
 import PilotGate from './PilotGate.vue';
 import { signedWorkbook } from './launchWorkbook';
 const props = defineProps<{ session: Row; offline: boolean }>();
@@ -291,7 +292,7 @@ const status = computed(() =>
               : '等待验收',
 );
 let token = 0;
-async function run(mode = 'refresh') {
+async function run(mode = 'refresh', rollout?: Row) {
   const n = ++token;
   message.value = '';
   if (props.offline) {
@@ -316,22 +317,24 @@ async function run(mode = 'refresh') {
       if (!props.session.onsite || !board.value) return;
       if (decision.value === '签核' && stale.value)
         throw new Error('签核前请先刷新检查结果');
-      const requestBody = {
-        revision: board.value.revision,
-        item: item.value,
-        ...(item.value === '试点运行复盘'
-          ? { batch: board.value.facts.trial?.batch?.code || '' }
-          : {}),
-        ...(item.value === '扩线准入' && decision.value !== '撤回'
-          ? { assessment: board.value.facts.assessment.token }
-          : {}),
-        ...(item.value === '试点产线' ? { line: line.value } : {}),
-        decision: decision.value,
-        evidence: note.value.trim(),
-        ...(decision.value === '整改'
-          ? { owner: owner.value, hours: hours.value }
-          : {}),
-      };
+      const requestBody = rollout
+        ? { ...rollout, revision: board.value.revision }
+        : {
+            revision: board.value.revision,
+            item: item.value,
+            ...(item.value === '试点运行复盘'
+              ? { batch: board.value.facts.trial?.batch?.code || '' }
+              : {}),
+            ...(item.value === '扩线准入' && decision.value !== '撤回'
+              ? { assessment: board.value.facts.assessment.token }
+              : {}),
+            ...(item.value === '试点产线' ? { line: line.value } : {}),
+            decision: decision.value,
+            evidence: note.value.trim(),
+            ...(decision.value === '整改'
+              ? { owner: owner.value, hours: hours.value }
+              : {}),
+          };
       const signature = JSON.stringify(requestBody);
       if (submitted?.signature !== signature)
         submitted = { signature, id: crypto.randomUUID() };
@@ -522,6 +525,7 @@ function exportSheet() {
             '风险总览',
             '采购联查',
             '验收登记',
+            '灰度投产',
             '整改跟踪',
             '签核历史',
             '验收报告',
@@ -533,6 +537,15 @@ function exportSheet() {
           {{ t }}
         </button>
       </div>
+      <RolloutBoard
+        v-if="tab === '灰度投产'"
+        :key="board.revision"
+        :board="board"
+        :blocked="blocked"
+        :user="session.user"
+        :stale="stale"
+        @save="run('save', $event)"
+      />
       <div v-if="tab === '风险总览'">
         <div class="spread">
           <h3>切换前必须清零</h3>
@@ -927,10 +940,17 @@ function exportSheet() {
         <p v-if="!history.length">尚无验收记录</p>
         <article v-for="h in history" :key="h.seq">
           <b
-            >#{{ h.seq }} {{ h.item }} · {{ h.decision }} ·
+            >#{{ h.seq }} {{ h.item }} ·
+            {{ h.snapshot.command?.action || h.decision }} ·
             {{ h.snapshot.scope?.name }}</b
           >
           <p>{{ h.actor }} · {{ date(h.created) }} · {{ h.evidence }}</p>
+          <p v-if="h.snapshot.command">
+            第 {{ h.snapshot.command.wave || h.snapshot.rollout.number }} 批 ·
+            涉及 {{ h.snapshot.command.lines.join('、') }} 号线 · 操作后新增授权
+            {{ h.snapshot.allowed.join('、') || '无' }}
+            {{ h.snapshot.command.batch || '' }}
+          </p>
           <p v-if="h.owner">责任人 {{ h.owner }} · 截止 {{ date(h.due) }}</p>
           <button v-if="h.snapshot.proofs" class="link" @click="viewReport(h)">
             查看签核报告 ↗

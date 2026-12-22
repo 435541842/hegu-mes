@@ -89,8 +89,10 @@ const recovery = computed(() => props.board.facts.recovery);
       >
     </div>
     <p v-if="board.facts.limit">
-      服务器已限制生产范围，仅允许
-      {{ board.facts.limit }} 号线。扩大范围须运维另行切换配置。
+      服务器基线为 {{ board.facts.limit }} 号线。灰度授权产线
+      {{
+        board.rollout.allowed.join('、') || '暂无'
+      }}，以实时停线与业务校验为准。
     </p>
     <p v-else>服务端未设置单线限制。登记试点范围不会自动限制其余产线。</p>
     <TrialEvidence

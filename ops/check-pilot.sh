@@ -17,4 +17,4 @@ PY
 probe="$(dirname "$0")/check-entry.sh"
 bash "$probe" "$1" "$2"
 bash "$probe" "$3" "$4"
-echo "两个节点的入口与 Worker 心跳检查通过，限制为 ${MES_EXPECT_PILOT_LINE} 号线"
+echo "两个节点的入口与 Worker 心跳检查通过，试点基线为 ${MES_EXPECT_PILOT_LINE} 号线，请另查灰度授权"

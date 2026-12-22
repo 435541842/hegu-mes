@@ -41,9 +41,28 @@ export async function trialRun(site, station, peer, qa, order, revision) {
     );
   await review('');
   await peer.act('start', { wo: order.other }, 409);
+  const qty = 10;
+  const batch = await produceTrial(site, station, qa, order.wo, review);
+  const trial = (await peer.api('launch')).facts.trial;
+  assert.equal(trial.batch.code, batch);
+  assert.equal(trial.confirmed, qty);
+  assert.equal(trial.feeds, 2);
+  assert(trial.eligible && trial.inspected && !trial.gaps.length);
+  await review('OTHER-BATCH');
+  writeFileSync(
+    process.env.MES_LAB + '/trial.json',
+    JSON.stringify(trial, null, 2),
+  );
+  console.log(
+    '单线试运行通过，跨线拦截、在线投料、离线补传、报工、打印、终检及批次放行已验证',
+  );
+  return batch;
+}
+
+export async function produceTrial(site, station, qa, wo, review) {
   const lot = 'TRIAL-71',
     qty = 10;
-  const { batch } = await site.act('start', { wo: order.wo });
+  const { batch } = await site.act('start', { wo });
   await site.act('receive', {
     material: 'RM71',
     qty: 2,
@@ -86,18 +105,5 @@ export async function trialRun(site, station, peer, qa, order, revision) {
   await station.act('stock', { batch });
   await qa.act('inspect', { batch, kind: '终检', passed: true });
   await qa.act('release', { batch, qty: 1 });
-  const trial = (await peer.api('launch')).facts.trial;
-  assert.equal(trial.batch.code, batch);
-  assert.equal(trial.confirmed, qty);
-  assert.equal(trial.feeds, 2);
-  assert(trial.eligible && trial.inspected && !trial.gaps.length);
-  await review('OTHER-BATCH');
-  writeFileSync(
-    process.env.MES_LAB + '/trial.json',
-    JSON.stringify(trial, null, 2),
-  );
-  console.log(
-    '单线试运行通过，跨线拦截、在线投料、离线补传、报工、打印、终检及批次放行已验证',
-  );
   return batch;
 }

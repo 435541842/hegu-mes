@@ -49,13 +49,16 @@ class Gates(unittest.TestCase):
     def test_review(self):
         self.assertEqual(ci.SUITES, deploy.RELEASE_STEPS[11:-1])
         report = dict(version=ci.VERSION,mode='release',status='passed',schema=deploy.checksum(b'x'),
-                      artifacts={ci.PREFIX+'.tar.gz':'abc'}, recoveryRows=1, expansion=dict(line=1, fullSigned=True, shifts=0, admitted=False,
+                      artifacts={ci.PREFIX+'.tar.gz':'abc'}, recoveryRows=1,
+                  rollout=dict(demo=True,pilot=1,waves=2,independent=True,reconciled=True,shiftPause=True,renewed=True,accepted=9,
+                               partialRollback=10,waveRollback=[10,11],remaining=[9],final=[]),
+                  expansion=dict(line=1, fullSigned=True, shifts=0, admitted=False,
                   deniedWithoutShift=True, revisionUnchanged=True), pilot=dict(line=1, feeds=2, confirmed=10, eligible=True, inspected=True, released=True, labRejected=True),
                   reconciliation=dict.fromkeys(deploy.BUSINESS_TABLES,1),
                       steps=[dict(name=n,status='passed') for n in deploy.RELEASE_STEPS],
                       scan=ci.performance(sample()))
         deploy.validate_report(report,'abc',b'x')
-        for mutation in [dict(expansion={}),dict(pilot={}),dict(reconciliation={}),dict(reconciliation=dict.fromkeys(deploy.BUSINESS_TABLES,0)),
+        for mutation in [dict(rollout={}),dict(expansion={}),dict(pilot={}),dict(reconciliation={}),dict(reconciliation=dict.fromkeys(deploy.BUSINESS_TABLES,0)),
                          dict(mode='check'),dict(schema='bad'),dict(status='failed'),
                          dict(steps=report['steps'][:-1]),dict(steps=list(reversed(report['steps'])))]:
             with self.assertRaises(SystemExit):
