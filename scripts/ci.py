@@ -74,7 +74,7 @@ def test_counts(folder):
         suites = {item.attrib['storage'].split('/')[-1] for item in run.findall('.//{*}UnitTest')}
         insist(len(suites) == 1, '无法识别测试程序集')
         result[suites.pop().lower()] = int(stats['passed'])
-    for key, minimum in [('domain.tests', 365), ('application.tests', 25), ('integrationtests', 47), ('architecturetests', 19)]:
+    for key, minimum in [('domain.tests', 370), ('application.tests', 25), ('integrationtests', 47), ('architecturetests', 19)]:
         insist(result.get('hegu.mes.' + key + '.dll', 0)
                >= minimum, '回归集缺失或缩小 ' + key)
     return result
@@ -195,7 +195,7 @@ class Pipeline:
         archive, = (self.src/'.local').glob('mes-*.tar.gz')
         self.bundle = Path(str(archive)[:-7])
         schema = self.bundle/'SCHEMA256'
-        insist(schema.read_bytes() == (self.src/'tests/fixtures/6.8.0-SCHEMA256').read_bytes(),
+        insist(schema.read_bytes() == (self.src/'tests/fixtures/7.4.0-SCHEMA256').read_bytes(),
                '已发布迁移清单不一致')
         self.report['schema'] = digest(schema)
         self.run('python3','tests/deploy.py',str(archive))
@@ -229,7 +229,7 @@ class Pipeline:
                '恢复校验失败')
         self.report['recoveryRows'] = len(expected.splitlines())
         manifest = json.loads((lab/'baseline.json').read_bytes())
-        insist(manifest['schema'] == 54 and len(manifest['tables']) == 18, '核账范围缺失')
+        insist(manifest['schema'] == 55 and len(manifest['tables']) == 22, '核账范围缺失')
         trial = json.loads((lab/'trial.json').read_bytes())
         inspection = json.loads((lab/'inspect.json').read_bytes())
         pilot = dict(line=inspection['line'], feeds=trial['feeds'], confirmed=trial['confirmed'],
@@ -280,6 +280,12 @@ class Pipeline:
             insist(sample.pop('release')==VERSION and sample.pop('checks')>40 and sample==dict(
                 demo=True,pilot=1,waves=2,independent=True,reconciled=True,shiftPause=True,renewed=True,accepted=9,partialRollback=10,
                 waveRollback=[10,11],remaining=[9],final=[]), '灰度放线及回退验证不完整')
+            risk = json.loads((self.src/'.local/rollout-risk.json').read_bytes())
+            insist(risk.pop('release') == VERSION and risk == dict(demo=True,syntheticClock=True,backgroundScan=True,line=10,wave=1,oneCase=True,
+                  first=[0,"admin"],escalation=[10,30],firstCycle=2,secondCycle=4,
+                  independentReview=True,policyCancelled=True,loopback=True,unchangedScope=True), '缺少灰度风险自动巡检与分级通知证据')
+            self.report['rolloutRisk'] = risk
+            shutil.copyfile(self.src/'.local/rollout-risk.json', self.out/'rollout-risk.json')
             self.report['rollout'] = sample
             shutil.copyfile(self.src/'.local/rollout.json', self.out/'rollout.json')
             self.report['artifacts'] = {p.name:digest(p) for p in sorted(self.candidate.iterdir())}

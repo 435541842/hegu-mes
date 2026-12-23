@@ -82,6 +82,7 @@ function client(terminal = randomUUID()) {
 }
 import { photo } from '../tests/inspection-photo.mjs';
 import { produceTrial } from '../tests/trial.mjs';
+import { exerciseRisks } from './rolloutRisk.mjs';
 import { chromium } from './browser.mjs';
 import { writeFileSync } from 'node:fs';
 const admin = client(),
@@ -195,6 +196,14 @@ case when t::time>=time '12:00' then t::time else time '20:00' end,'test'
 from (select clock_timestamp() at time zone 'Asia/Shanghai' t) s
 on conflict(effective) do update set morning=excluded.morning, evening=excluded.evening`);
 const paused = await read();
+await admin.api('operations/alerts/scan', {});
+const pauseAlerts = (await admin.api('operations/alerts?rollout=true')).rows;
+assert(
+  pauseAlerts.some(
+    (r) => r.risk.line === 10 && r.risk.kind === 'paused' && r.active,
+  ),
+);
+assert(!pauseAlerts.some((r) => r.risk.line === 9 && r.risk.kind === 'paused'));
 assert.equal(paused.rollout.admission, 0);
 assert.deepEqual(paused.rollout.allowed, [9]);
 assert.equal(paused.rollout.plan.rows[1].status, '观察暂停');
@@ -218,8 +227,18 @@ await step(peer, '恢复', 1, [10]);
 const live = await read();
 assert.deepEqual(live.rollout.allowed, [9, 10]);
 assert.equal(live.rollout.plan.rows[0].batch, batch);
+const riskTest = await exerciseRisks({
+  admin,
+  peer,
+  qa,
+  client,
+  sql,
+  read,
+  schema,
+});
 if (process.env.BROWSER_TEST === '1') await browserTest();
 else await step(admin, '回退', 1, [10]);
+await riskTest.close();
 await admin.act('start', b, 409);
 assert.deepEqual((await read()).rollout.allowed, [9]);
 await step(admin, '放线', 1, [10], 409);
@@ -260,6 +279,18 @@ await write(admin, '扩线准入', '撤回');
 await step(admin, '建批', 0, [12], 409);
 await step(admin, '整批回退', 2, [10], 409);
 await step(admin, '整批回退', 2, [10, 11]);
+await admin.api('operations/alerts/scan', {});
+const held = (await admin.api('operations/alerts?rollout=true')).rows;
+assert(
+  held.some(
+    (r) =>
+      r.risk.kind === 'settle' &&
+      r.risk.wave === 2 &&
+      r.risk.line === 10 &&
+      r.severity === '严重' &&
+      r.active,
+  ),
+);
 await admin.act('start', c, 409);
 await offline.act('feed', receipt);
 await offline.act('feed', feeding, 409);
@@ -339,6 +370,20 @@ async function browserTest() {
     const search = p.getByLabel('搜索功能');
     await search.fill('上线验收');
     await search.press('Enter');
+    await button(p.locator('.launch'), '灰度预警').click();
+    const desk = p.locator('.ops51');
+    await desk.getByRole('button', { name: /灰度第1批.*10号线.*安灯/ }).click();
+    const trace = desk.getByRole('region', { name: '灰度通知记录' });
+    await trace.getByText('二级升级', { exact: true }).waitFor();
+    await p.screenshot({ path: '.local/v74-risk.png', fullPage: true });
+    await p.setViewportSize({ width: 390, height: 844 });
+    assert(
+      await p.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth + 1,
+      ),
+    );
+    await p.screenshot({ path: '.local/v74-mobile.png', fullPage: true });
+    await p.setViewportSize({ width: 1440, height: 980 });
     await button(p.locator('.launch'), '灰度投产').click();
     const panel = p.getByRole('region', { name: '多产线灰度投产' });
     await panel.getByText('已核对批号 ' + batch).waitFor();

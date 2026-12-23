@@ -8,8 +8,9 @@ import {
   ShieldAlert,
   UserRound,
 } from "lucide-vue-next";
+import RolloutTimeline from "./RolloutTimeline.vue";
 import { request, date, type Row } from "./api";
-const props = defineProps<{ session: Row; offline: boolean; initial?:number }>();
+const props = defineProps<{ session: Row; offline: boolean; initial?:number; rollout?:boolean }>();
 const endpoint = "operations/alerts";
 const tabs = ["未关闭", "待认领", "处理中", "待复核", "我的", "已关闭", "全部"];
 const cards = [
@@ -55,6 +56,7 @@ async function load(id = selected.value, mode = "read", action = "") {
   const row = detail.value;
   const older = mode === "more" ? row.history.at(-1)?.revision : 0;
   const query = new URLSearchParams({
+    rollout: String(!!props.rollout),
     tab: tab.value,
     severity: severity.value,
     q: q.value,
@@ -158,7 +160,7 @@ onUnmounted(() => {
   <section class="ops51 card padded">
     <div class="head51">
       <div>
-        <h2>运维告警工单</h2>
+        <h2>{{ rollout ? "灰度投产风险监控" : "运维告警工单" }}</h2>
         <small
           >{{ session.demo ? "演示环境" : "正式环境" }} ·
           {{ data?.factory || session.factoryCode }} · 后台每 15 秒检测<span
@@ -197,6 +199,9 @@ onUnmounted(() => {
       </p>
       <p v-else-if="data && !data.sampled">
         本节点正在等待首次检测，可点击“立即检测”。
+      </p>
+      <p v-if="rollout" class="riskGuide">
+        放线人先收站内信。持续 10 分钟通知批次审批人，30 分钟通知本厂启用管理员。认领不重置计时，恢复后停止升级。回退请到「灰度投产」办理。
       </p>
       <div v-if="data" class="figures51">
         <div
@@ -263,6 +268,10 @@ onUnmounted(() => {
                 ><small>#{{ r.id }} · {{ date(r.started) }}</small
                 ><small>{{ r.owner || "未指派" }} · {{ r.state }}</small></span
               >
+              <small v-if="r.risk" class="riskLine">
+                放线 {{ r.risk.operator_login }} · {{ ['首报','一级升级','二级升级'][r.risk.stage] || '待通知' }}
+                <template v-if="r.active && r.risk.next_due"> · 下次 {{ date(r.risk.next_due) }}</template>
+              </small>
             </button>
             <p v-if="!data.rows.length">当前筛选下暂无工单</p>
           </div>
@@ -304,6 +313,7 @@ onUnmounted(() => {
               · 恢复 {{ date(detail.recovered) }}</template
             ></small
           >
+          <RolloutTimeline v-if="detail.risk" :risk="detail.risk" :active="detail.active" />
           <div v-if="actions.length" class="editor51">
             <label for="opsNote51">处理说明或证据编号</label>
             <textarea
@@ -371,6 +381,12 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
+.riskGuide {
+  border-left: 3px solid #148178;
+  padding: 10px 12px;
+  background: #edf8f6;
+}
+.riskLine { display: block; margin-top: 6px; overflow-wrap: anywhere; }
 .ops51 {
   font-size: 14px;
   color: #19354a;

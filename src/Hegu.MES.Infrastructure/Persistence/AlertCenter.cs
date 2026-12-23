@@ -9,12 +9,13 @@ sealed class AlertCenter(NpgsqlDataSource source, RequestWindow requests, bool d
     long missedSince;
     internal void Missed() => Interlocked.CompareExchange(ref missedSince,DateTime.UtcNow.Ticks,0);
 
-    static async Task Append(Db db, long alert, string action, string actor, string note, Guid? operation = null)
+    static async Task Append(Db db, long alert, string action, string actor, string note, Guid? operation = null, RolloutIncident? incident = null)
     {
         await db.Exec("""
             insert into ops_alert_events(alert,revision,operation,action,actor,owner,state,active,detail,note)
             select id,revision,@operation::uuid,@action,@actor,owner,state,active,detail,@note from ops_alerts where id=@alert
             """,new { operation, action, actor, note, alert });
+        if(incident!=null)await RolloutMonitor.Record(db,alert,incident);
         await NoticeStore.Schedule(db,alert);
     }
 
@@ -30,6 +31,7 @@ sealed class AlertCenter(NpgsqlDataSource source, RequestWindow requests, bool d
         if(health.Issues.Length>0)
             current.Add("dr-health",new("dr-health","容灾恢复保障异常","严重",string.Join(" · ",health.Issues)));
         await FreezeDesk.Collect(db,current);
+        var rollout=await RolloutMonitor.Collect(db,demo,current);
         var overdueLaunch=await CutoverFacts.Overdue(db,demo);
         if(overdueLaunch>0)
             current.Add("launch-overdue",new("launch-overdue","投产验收整改待跟进","关注",
@@ -92,7 +94,8 @@ sealed class AlertCenter(NpgsqlDataSource source, RequestWindow requests, bool d
                 where id=@id and (@active or hold_until is null or hold_until<=clock_timestamp())
                 """,new { id,active,state=next.State,seconds=signal?.HoldSeconds ?? 0,detail=signal?.Detail ?? a.Str("detail") });
             if (changed != 0)
-                await Append(db,id,active ? "再次触发" : "信号恢复","系统",active ? "原单继续跟进" : "监测已恢复，仍须人工复核");
+                await Append(db,id,active ? "再次触发" : "信号恢复","系统",active ? "原单继续跟进" : "监测已恢复，仍须人工复核",
+                    incident:active ? rollout.GetValueOrDefault(code) : null);
         }
         foreach (var s in current.Values)
         {
@@ -101,8 +104,9 @@ sealed class AlertCenter(NpgsqlDataSource source, RequestWindow requests, bool d
                 values(@demo,@code,@title,@severity,@release,'待认领',true,@detail,
                     case when @seconds>0 then clock_timestamp()+make_interval(secs=>@seconds) end) returning id
                 """,new { demo,s.Code,s.Title,s.Severity,release=MesRelease.Version,s.Detail,seconds=s.HoldSeconds }));
-            await Append(db,id,"首次触发","系统","自动监测");
+            await Append(db,id,"首次触发","系统","自动监测",incident:rollout.GetValueOrDefault(s.Code));
         }
+        await RolloutMonitor.Notify(db,demo);
     }
 
     public async Task Scan(CancellationToken ct)
@@ -163,7 +167,7 @@ sealed class AlertCenter(NpgsqlDataSource source, RequestWindow requests, bool d
     }
 
     public async Task<object> Read(Staff staff, string tab, string severity, string q, long before, long alert,
-        int older, CancellationToken ct)
+        int older, CancellationToken ct,bool rollout=false)
     {
         if (staff.Role != "admin") throw AccessProfile.Denied();
         if (before < 0 || alert < 0 || older < 0 || q.Length > 60 ||
@@ -172,15 +176,15 @@ sealed class AlertCenter(NpgsqlDataSource source, RequestWindow requests, bool d
         await using var conn = await source.OpenConnectionAsync(ct);
         await using var tx = await conn.BeginTransactionAsync(System.Data.IsolationLevel.RepeatableRead,ct);
         var db = new Db(conn);
-        var args = new { demo,tab,severity,q=q.Trim(),before,alert,older,actor=staff.Login };
+        var args = new { demo,tab,severity,q=q.Trim(),before,alert,older,rollout,actor=staff.Login };
         var board = await db.Get("""
             select (select site from group_identity) factory, clock_timestamp() checked,
               (select jsonb_build_object('open',count(*),'unclaimed',count(*) filter(where state='待认领'),
                 'review',count(*) filter(where state='待复核'),'critical',count(*) filter(where severity='严重' and active))
-                from ops_alerts where rehearsal=@demo and state<>'已关闭') counts,
+                from ops_alerts where rehearsal=@demo and state<>'已关闭' and (not @rollout or code like 'rollout-%')) counts,
               coalesce((select jsonb_agg(r order by id desc) from (
                 select id,title,severity,state,owner,active,started,changed,revision
-                from ops_alerts where rehearsal=@demo and (@before=0 or id<@before)
+                from ops_alerts where rehearsal=@demo and (not @rollout or code like 'rollout-%') and (@before=0 or id<@before)
                   and (@severity='' or severity=@severity)
                   and (@tab='全部' or state=@tab or @tab='未关闭' and state<>'已关闭'
                      or @tab='我的' and owner=@actor and state<>'已关闭')
@@ -207,6 +211,7 @@ sealed class AlertCenter(NpgsqlDataSource source, RequestWindow requests, bool d
             if (history.Count > 30) history.RemoveAt(30);
             board["detail"] = detail;
         }
+        if(rollout || alert>0)await RolloutMonitor.Attach(db,rows,board["detail"]?.AsObject());
         return board;
     }
 }

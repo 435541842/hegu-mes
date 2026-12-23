@@ -5,7 +5,12 @@ export MES_API_DOCS=0 PORT=5402 MES_TEST=1 BASE=http://127.0.0.1:5402
 mkdir -p .local
 if curl -sf "$BASE/health/live" >/dev/null; then echo "5402 端口已占用"; exit 1; fi
 for suite in acceptance rollout; do
-if [[ "$suite" == rollout ]]; then export MES_PILOT_LINE=1; else unset MES_PILOT_LINE;fi
+if [[ "$suite" == rollout ]]; then
+  export MES_PILOT_LINE=1
+  export MES_NOTIFY_TARGETS='[{"factory":"MAIN","key":"LAB74","channel":"企业微信","url":"http://127.0.0.1:5396/rollout"}]'
+else
+  unset MES_PILOT_LINE MES_NOTIFY_TARGETS
+fi
 (
 log=$(mktemp "$ROOT/.local/pilot-XXXXXX")
 bash scripts/start.sh >"$log" 2>&1 &

@@ -104,6 +104,15 @@ sealed class MessageInbox(NpgsqlDataSource source, bool demo)
                 select from stop_tasks t join lots m on m.code=t.material_lot where t.ticket=s.id
                 and (@unrestricted or (t.line=any(@stopLines) and m.zone=any(@zones))))))
             union all
+            select 'operations',n.alert::text,'灰度预警 · '||a.title,
+              case n.stage when 0 then '首报' when 1 then '一级升级' else '二级升级' end ||
+              case when n.fallback then '（责任账号不可用）' else '' end || ' · ' || e.detail,
+              a.active and a.severity='严重' and notice_event_live(a,n.event),n.created,n.id::text
+            from rollout_notices n join ops_alerts a on a.id=n.alert
+              join ops_alert_events e on e.alert=n.alert and e.revision=n.event
+            where n.recipient=@login and n.stamp=@version and a.rehearsal=@demo
+              and @role='admin' and n.created>=now()-interval '30 days'
+            union all
             select 'operations',n.alert::text,'运维告警 · '||a.title,n.body,a.active and a.severity='严重' and a.state<>'已关闭',
               n.updated,n.id::text from notify_queue n join ops_alerts a on a.id=n.alert
               where n.channel='站内信' and n.state='已受理' and n.target='@'||@login and n.stamp=@version

@@ -109,14 +109,15 @@ sealed class NoticeStore(NpgsqlDataSource source, NoticeChannels channels, bool 
     internal static async Task Schedule(Db db,long alert)
     {
         if(await db.Exists("""
-            select 1 from ops_alerts where id=@alert and active and revision>1 and (code like 'stop-%' or code like 'linecase-%' or code like 'andon-%')
+            select 1 from ops_alerts where id=@alert and active and revision>1 and (code like 'stop-%' or code like 'linecase-%' or code like 'andon-%'
+              or (code like 'rollout-%' and not notice_event_live(ops_alerts,revision)))
             """,new{alert})) return;
         await db.Exec("""
             update notify_queue set state='已取消',message='工单状态已变更',updated=clock_timestamp()
             where alert=@alert and state in ('待发送','待重试')
             """,new{alert});
         var rule=await db.One("""
-            select r.spec,r.routes,r.revision policy,a.severity,a.state,a.title,a.active,e.action,
+            select r.spec,r.routes,r.revision policy,a.severity,a.state,a.title,a.active,e.action,a.code,
               (select site from group_identity) factory,to_char(e.created at time zone 'Asia/Shanghai','YYYY-MM-DD HH24:MI') localtime
             from ops_alerts a join ops_alert_events e on e.alert=a.id and e.revision=a.revision
               join notify_current r on r.rehearsal=a.rehearsal and r.severity=a.severity
@@ -140,7 +141,10 @@ sealed class NoticeStore(NpgsqlDataSource source, NoticeChannels channels, bool 
                 """,new{alert,level.Minutes});
             var night=when.Flag("night");
             var group=night?level.Night:level.Day;
-            var batch=group.Select(k=>routes[k]).ToArray();
+            // Dedicated rollout inbox targets must not be duplicated or pre-empted by a duty group.
+            var dedicated=rule.Str("code").StartsWith("rollout-",StringComparison.Ordinal);
+            var batch=group.Select(k=>routes[k]).Where(r=>!dedicated || r.Channel!="站内信").ToArray();
+            if(batch.Length==0)continue;
             await db.Exec("""
                 insert into notify_queue(id,rehearsal,severity,policy,alert,event,stage,shift,target,channel,stamp,body,due,next_at)
                 select gen_random_uuid(),a.rehearsal,a.severity,@policy,a.id,a.revision,@stage,@shift,t.key,t.channel,t.stamp,

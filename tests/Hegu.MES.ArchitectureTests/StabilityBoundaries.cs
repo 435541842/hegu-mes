@@ -33,8 +33,11 @@ public partial class Boundaries
         Assert.Equal(51,paths.Length);
         Assert.Equal(52,previous.Length);
         Assert.Equal(53,published.Length);
-        var latest=Read("tests/fixtures/6.8.0-SCHEMA256").Split('\n',StringSplitOptions.RemoveEmptyEntries);
-        Assert.Equal(54,latest.Length);
+        var identity=Read("tests/fixtures/6.8.0-SCHEMA256").Split('\n',StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal(54,identity.Length);
+        var latest=Read("tests/fixtures/7.4.0-SCHEMA256").Split('\n',StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal(55,latest.Length);
+        Assert.Equal(identity,latest.Take(54));
         Assert.Equal(published,latest.Take(53));
         Assert.Equal(previous,published.Take(52));
         Assert.Equal(paths,published.Take(51));

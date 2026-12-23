@@ -28,9 +28,9 @@ internal static class OperationsEndpoints
             .WithSummary("确认重发失败通知").RequireAuthorization();
         var alerts = app.Services.GetRequiredService<AlertCenter>();
         api.MapGet("/operations/alerts", async (HttpContext c, string? tab, string? severity, string? q,
-            long? before, long? alert, int? older) =>
+            long? before, long? alert, int? older, bool? rollout) =>
             Results.Json(await alerts.Read(Staff.Read(c.User),tab ?? "未关闭",severity ?? "",q ?? "",before ?? 0,
-                alert ?? 0,older ?? 0,c.RequestAborted)))
+                alert ?? 0,older ?? 0,c.RequestAborted,rollout==true)))
             .WithSummary("本厂运维告警与处理历史").RequireAuthorization();
         api.MapPost("/operations/alerts", async (HttpContext c, AlertRequest input) =>
             Results.Json(await alerts.Handle(Staff.Read(c.User),input,c.RequestAborted)))

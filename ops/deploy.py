@@ -15,7 +15,7 @@ import tempfile
 import time
 from urllib.parse import urlsplit
 
-VERSION = "7.3.0"
+VERSION = "7.4.0"
 SERVICES = ("mes.service", "mes-worker.service")
 APPROVER = Path("/etc/mes/release-approver.pem")
 RELEASE_STEPS = ("source dependencies web package pda ha postgres dotnet business concurrency observability "
@@ -34,7 +34,7 @@ def checksum(data):
 
 BUSINESS_TABLES = set(("materials products lots orders batches purchase_orders allocations grants events "
                        "inspections printjobs shipments lines incoming_lots wip_lots ebr_versions "
-                       "erp_messages launch_history").split())
+                       "erp_messages launch_history ops_alerts ops_alert_events rollout_incidents rollout_notices").split())
 
 
 def validate_report(report, digest, schema):
@@ -44,6 +44,9 @@ def validate_report(report, digest, schema):
             deniedWithoutShift=True, revisionUnchanged=True), "缺少未完班扩线拦截证据")
     require(report.get("rollout")==dict(demo=True,pilot=1,waves=2,independent=True,reconciled=True,shiftPause=True,renewed=True,accepted=9,
             partialRollback=10,waveRollback=[10,11],remaining=[9],final=[]),"缺少分批放线及回退证据")
+    require(report.get("rolloutRisk") == dict(demo=True,syntheticClock=True,backgroundScan=True,line=10,wave=1,oneCase=True,
+                  first=[0,"admin"],escalation=[10,30],firstCycle=2,secondCycle=4,
+                  independentReview=True,policyCancelled=True,loopback=True,unchangedScope=True), "缺少灰度风险升级证据")
     balances = report.get("reconciliation")
     require(isinstance(balances, dict) and balances.keys() == BUSINESS_TABLES
             and all(type(v) is int and v >= 0 for v in balances.values())

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onUnmounted, ref, watch } from 'vue';
+import { defineAsyncComponent, computed, onUnmounted, ref, watch } from 'vue';
 import { request, date, type Row } from './api';
 import { download } from './excel';
 import TrialEvidence from './TrialEvidence.vue';
@@ -7,6 +7,7 @@ import ShiftEvaluation from './ShiftEvaluation.vue';
 import RolloutBoard from './RolloutBoard.vue';
 import PilotGate from './PilotGate.vue';
 import { signedWorkbook } from './launchWorkbook';
+const AlertCenter = defineAsyncComponent(() => import('./AlertCenter.vue'));
 const props = defineProps<{ session: Row; offline: boolean }>();
 const emit = defineEmits(['go', 'check']);
 const board = ref<Row>(),
@@ -526,6 +527,7 @@ function exportSheet() {
             '采购联查',
             '验收登记',
             '灰度投产',
+            '灰度预警',
             '整改跟踪',
             '签核历史',
             '验收报告',
@@ -537,6 +539,7 @@ function exportSheet() {
           {{ t }}
         </button>
       </div>
+      <AlertCenter v-if="tab === '灰度预警'" :offline="offline" :session="session" rollout />
       <RolloutBoard
         v-if="tab === '灰度投产'"
         :key="board.revision"
