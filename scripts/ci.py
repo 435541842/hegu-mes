@@ -74,7 +74,7 @@ def test_counts(folder):
         suites = {item.attrib['storage'].split('/')[-1] for item in run.findall('.//{*}UnitTest')}
         insist(len(suites) == 1, '无法识别测试程序集')
         result[suites.pop().lower()] = int(stats['passed'])
-    for key, minimum in [('domain.tests', 370), ('application.tests', 25), ('integrationtests', 47), ('architecturetests', 19)]:
+    for key, minimum in [('domain.tests', 377), ('application.tests', 25), ('integrationtests', 47), ('architecturetests', 19)]:
         insist(result.get('hegu.mes.' + key + '.dll', 0)
                >= minimum, '回归集缺失或缩小 ' + key)
     return result
@@ -284,6 +284,12 @@ class Pipeline:
             insist(risk.pop('release') == VERSION and risk == dict(demo=True,syntheticClock=True,backgroundScan=True,line=10,wave=1,oneCase=True,
                   first=[0,"admin"],escalation=[10,30],firstCycle=2,secondCycle=4,
                   independentReview=True,policyCancelled=True,loopback=True,unchangedScope=True), '缺少灰度风险自动巡检与分级通知证据')
+            review = json.loads((self.src/'.local/rollout-review.json').read_bytes())
+            insist(review.pop('release') == VERSION and review == dict(demo=True,cycles=3,closed=2,repeated=1,reopened=1,returned=1,
+                      firstTwo=dict(broadcast=1,deliveries=6,missing=1),cursor=True,roleChecked=True),
+                   '复盘响应、退回与复发核查未通过')
+            self.report['rolloutReview'] = review
+            shutil.copyfile(self.src/'.local/rollout-review.json', self.out/'rollout-review.json')
             self.report['rolloutRisk'] = risk
             shutil.copyfile(self.src/'.local/rollout-risk.json', self.out/'rollout-risk.json')
             self.report['rollout'] = sample

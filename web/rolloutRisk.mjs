@@ -188,16 +188,126 @@ export async function exerciseRisks({
   assert.deepEqual((await read()).rollout.allowed, [9, 10]);
   assert.throws(() => sql('delete from rollout_notices where alert=' + id));
   assert.throws(() => sql('delete from rollout_incidents where alert=' + id));
+  const endpoint = 'operations/rollout-review';
+  await qa.api(endpoint, undefined, 403);
+  for (const bad of ['days=4', 'wave=-1', 'before=4', 'revision=2', 'kind=123'])
+    await admin.api(endpoint + '?' + bad, undefined, 422);
+  const review = (more = '') =>
+    peer.api(endpoint + '?line=10&wave=1&kind=andon' + more);
+  const report = await review();
+  const s = report.summary;
+  assert.deepEqual(
+    [
+      s.tickets,
+      s.cycles,
+      s.active,
+      s.repeated,
+      s.reopened,
+      s.escalated,
+      s.broadcast,
+      s.deliveries,
+      s.missing,
+    ],
+    [1, 2, 1, 1, 0, 2, 1, 6, 1],
+  );
+  assert.equal(report.lines[0].line, 10);
+  assert.equal(report.rows[0].responded, null);
+  assert.equal(report.rows[0].recovered, null);
+  assert(report.rows[1].responded && report.rows[1].recovered);
+  assert.equal(s.response, report.rows[1].response_seconds);
+  assert.equal(s.recovery, report.rows[1].recovery_seconds);
+  const older = await review(
+    '&days=7&before=' + id + '&revision=' + next.risk.event,
+  );
+  assert.deepEqual(older.rows, [report.rows[1]]);
+  assert.deepEqual(older.summary, s);
+  assert.equal((await review('&pilot=99999999')).summary.cycles, 0);
+  assert.equal(
+    (await admin.api(endpoint + '?days=90&line=9&kind=andon')).rows.length,
+    0,
+  );
   return {
     id,
     async close() {
       await call('cancel', repeat.ticket);
       await scan();
+      assert.equal((await review()).summary.pending, 1);
+      await handle(admin, '提交处理');
+      await handle(peer, '退回');
       await handle(admin, '提交处理');
       await handle(peer, '复核关闭');
       assert.equal((await detail()).state, '已关闭');
       sql(
         'drop trigger test_accelerated on rollout_incidents;drop function test_risk_clock()',
+      );
+      const after = await review();
+      assert.deepEqual(
+        [
+          after.summary.closed,
+          after.summary.pending,
+          after.summary.missing,
+          after.summary.returned,
+        ],
+        [1, 0, 0, 1],
+      );
+      const third = await call();
+      await scan();
+      const relapse = await review();
+      const newId = relapse.rows[0].alert;
+      assert.notEqual(newId, id);
+      assert.equal(relapse.rows[0].prior_alert, id);
+      assert.deepEqual(
+        [
+          relapse.summary.repeated,
+          relapse.summary.reopened,
+          relapse.summary.tickets,
+        ],
+        [1, 1, 2],
+      );
+      assert.match(relapse.lines[0].advice, /未恢复/);
+      await call('cancel', third.ticket);
+      await scan();
+      for (const [who, action] of [
+        [admin, '认领'],
+        [admin, '提交处理'],
+        [peer, '复核关闭'],
+      ]) {
+        const detail = (await who.api(route + '?alert=' + newId)).detail;
+        await who.api(route, {
+          id: randomUUID(),
+          alert: newId,
+          revision: detail.revision,
+          action,
+          note: '复盘结案后再次触发验证',
+        });
+      }
+      const done = (await review()).summary;
+      assert.deepEqual(
+        [done.closed, done.active, done.cycles, done.reopened],
+        [2, 0, 3, 1],
+      );
+      writeFileSync(
+        '.local/rollout-review.json',
+        JSON.stringify(
+          {
+            release: next.release,
+            demo: report.demo,
+            cycles: done.cycles,
+            closed: done.closed,
+            repeated: done.repeated,
+            reopened: done.reopened,
+            returned: done.returned,
+            firstTwo: {
+              broadcast: s.broadcast,
+              deliveries: s.deliveries,
+              missing: s.missing,
+            },
+            cursor: true,
+            roleChecked: true,
+          },
+          null,
+          2,
+        ),
       );
       hook.close();
       writeFileSync(

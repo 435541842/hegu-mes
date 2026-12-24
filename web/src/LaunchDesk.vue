@@ -7,6 +7,12 @@ import ShiftEvaluation from './ShiftEvaluation.vue';
 import RolloutBoard from './RolloutBoard.vue';
 import PilotGate from './PilotGate.vue';
 import { signedWorkbook } from './launchWorkbook';
+const RolloutReview = defineAsyncComponent(() => import('./RolloutReview.vue'));
+const reviewAlert = ref(0);
+function openAlert(id: number) {
+  changeTab('灰度预警');
+  reviewAlert.value = id;
+}
 const AlertCenter = defineAsyncComponent(() => import('./AlertCenter.vue'));
 const props = defineProps<{ session: Row; offline: boolean }>();
 const emit = defineEmits(['go', 'check']);
@@ -77,6 +83,7 @@ function decisions(key: string) {
   return ['通过', '整改'];
 }
 function changeTab(t: string) {
+  reviewAlert.value = 0;
   item.value = note.value = '';
   report.value = undefined;
   tab.value = t;
@@ -528,6 +535,7 @@ function exportSheet() {
             '验收登记',
             '灰度投产',
             '灰度预警',
+            '灰度复盘',
             '整改跟踪',
             '签核历史',
             '验收报告',
@@ -539,7 +547,8 @@ function exportSheet() {
           {{ t }}
         </button>
       </div>
-      <AlertCenter v-if="tab === '灰度预警'" :offline="offline" :session="session" rollout />
+      <RolloutReview v-if="tab === '灰度复盘'" :offline="offline" :factory="session.factoryCode || 'MAIN'" @open="openAlert" />
+      <AlertCenter v-if="tab === '灰度预警'" :initial="reviewAlert" :offline="offline" :session="session" rollout />
       <RolloutBoard
         v-if="tab === '灰度投产'"
         :key="board.revision"

@@ -237,8 +237,10 @@ const riskTest = await exerciseRisks({
   schema,
 });
 if (process.env.BROWSER_TEST === '1') await browserTest();
-else await step(admin, '回退', 1, [10]);
-await riskTest.close();
+else {
+  await riskTest.close();
+  await step(admin, '回退', 1, [10]);
+}
 await admin.act('start', b, 409);
 assert.deepEqual((await read()).rollout.allowed, [9]);
 await step(admin, '放线', 1, [10], 409);
@@ -370,9 +372,32 @@ async function browserTest() {
     const search = p.getByLabel('搜索功能');
     await search.fill('上线验收');
     await search.press('Enter');
-    await button(p.locator('.launch'), '灰度预警').click();
+    await button(p.locator('.launch'), '灰度复盘').click();
+    const review = p.getByRole('region', { name: '灰度风险复盘' });
+    await review.getByLabel('风险类型').selectOption('andon');
+    await button(review, '查询复盘').click();
+    await review.getByText(/同单复发.*二级升级/).waitFor();
+    await p.screenshot({ path: '.local/v75-review.png', fullPage: true });
+    const file = p.waitForEvent('download');
+    await button(review, '导出复盘表').click();
+    await (await file).saveAs('.local/v75-review.xlsx');
+    await p.setViewportSize({ width: 390, height: 844 });
+    assert(
+      await p.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth + 1,
+      ),
+    );
+    const caption = await review.locator('small').first().boundingBox();
+    const filters = await review.locator('form').boundingBox();
+    assert(caption.y + caption.height <= filters.y, '复盘标题遮挡筛选区');
+    await p.screenshot({ path: '.local/v75-mobile.png', fullPage: true });
+    await p.setViewportSize({ width: 1440, height: 980 });
+    await review
+      .getByRole('button', { name: '查看工单 #' + riskTest.id + ' ↗' })
+      .first()
+      .click();
     const desk = p.locator('.ops51');
-    await desk.getByRole('button', { name: /灰度第1批.*10号线.*安灯/ }).click();
+
     const trace = desk.getByRole('region', { name: '灰度通知记录' });
     await trace.getByText('二级升级', { exact: true }).waitFor();
     await p.screenshot({ path: '.local/v74-risk.png', fullPage: true });
@@ -404,6 +429,7 @@ async function browserTest() {
       '导出按钮遮挡产线统计',
     );
     await p.screenshot({ path: '.local/v73-mobile.png', fullPage: true });
+    await riskTest.close();
     const observing = panel.locator('.lane').filter({ hasText: '观察中' });
     await button(observing, '回退此线').click();
     await panel.getByLabel('推广依据').fill('设备停机现场处置 LAB73');

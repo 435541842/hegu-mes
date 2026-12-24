@@ -26,6 +26,11 @@ internal static class OperationsEndpoints
         api.MapPost("/operations/notifications/retry",async (HttpContext c,RetryNotice input) =>
             Results.Json(await notices.Retry(Staff.Read(c.User),input,c.RequestAborted)))
             .WithSummary("确认重发失败通知").RequireAuthorization();
+        api.MapGet("/operations/rollout-review",async (HttpContext c,int? days,long? pilot,int? wave,
+            int? line,string? kind,long? before,int? revision) =>
+            Results.Json(await RolloutReviews.Read(source,Staff.Read(c.User),demo,days??30,pilot??0,wave??0,
+                line??0,kind??"",before??0,revision??0,c.RequestAborted)))
+            .WithSummary("本厂灰度风险复盘和逐线整改跟踪").RequireAuthorization();
         var alerts = app.Services.GetRequiredService<AlertCenter>();
         api.MapGet("/operations/alerts", async (HttpContext c, string? tab, string? severity, string? q,
             long? before, long? alert, int? older, bool? rollout) =>
