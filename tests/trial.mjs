@@ -42,7 +42,7 @@ export async function trialRun(site, station, peer, qa, order, revision) {
   await review('');
   await peer.act('start', { wo: order.other }, 409);
   const qty = 10;
-  const batch = await produceTrial(site, station, qa, order.wo, review);
+  const batch = await produceTrial(site, station, qa, order.wo, review, { routed: true });
   const trial = (await peer.api('launch')).facts.trial;
   assert.equal(trial.batch.code, batch);
   assert.equal(trial.confirmed, qty);
@@ -59,7 +59,7 @@ export async function trialRun(site, station, peer, qa, order, revision) {
   return batch;
 }
 
-export async function produceTrial(site, station, qa, wo, review) {
+export async function produceTrial(site, station, qa, wo, review, { routed = false } = {}) {
   const lot = 'TRIAL-71',
     qty = 10;
   const { batch } = await site.act('start', { wo });
@@ -77,8 +77,13 @@ export async function produceTrial(site, station, qa, wo, review) {
       id: randomUUID(), factory: 'MAIN', batch, revision, action, values,
       device: 'D01', terminal: station.terminal, note: '试点工艺参数',
     });
-  await step('开始', 0);
-  await step('记录', 1, ['100']);
+  if (routed) {
+    await step('开始', 0);
+    await step('记录', 1, ['100']);
+  } else {
+    // The rollout fixture has no published route and must remain unbound.
+    assert.equal((await qa.api('process?batch=' + batch)).current, undefined);
+  }
   const feed = { id: randomUUID(), batch, lot, qty: 1 };
   await station.act('feed', feed);
   await station.act('feed', feed);
@@ -104,8 +109,10 @@ export async function produceTrial(site, station, qa, wo, review) {
     weightOk: true,
   });
   await station.act('report', { batch, qty });
-  await step('完成', 2);
-  assert.equal((await qa.api('process?batch=' + batch)).current.state, '已完成');
+  if (routed) {
+    await step('完成', 2);
+    assert.equal((await qa.api('process?batch=' + batch)).current.state, '已完成');
+  }
   await review(batch);
   const job = (await station.act('print', { batch, qty })).id;
   await station.act('printed', { batch, job, qty });
