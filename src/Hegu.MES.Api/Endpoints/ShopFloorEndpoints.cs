@@ -19,6 +19,16 @@ internal static class ShopFloorEndpoints
         api.MapPost("/ebr/export",async(HttpContext c,EbrExport input,bool? apply)=>
             Results.Json(await records.Export(Staff.Read(c.User),input,apply==true,c.RequestAborted)))
             .WithSummary("核验归档版本并申请批记录导出").RequireAuthorization();
+        var process=new ProcessDesk(source,demo);
+        api.MapGet("/process",async(HttpContext c,int? line,string? product,string? batch,string? q,int? before)=>
+            Results.Json(await process.Read(Staff.Read(c.User),line??0,product??"",batch??"",q??"",before??0,c.RequestAborted)))
+            .WithSummary("工艺版本、批次进度及参数履历").RequireAuthorization();
+        api.MapPost("/process/routes",async(HttpContext c,RouteRequest input)=>
+            Results.Json(await process.Design(Staff.Read(c.User),input,c.RequestAborted)))
+            .WithSummary("提交、撤销、退回或发布工艺版本").RequireAuthorization();
+        api.MapPost("/process/steps",async(HttpContext c,ProcessRequest input)=>
+            Results.Json(await process.Execute(Staff.Read(c.User),new TerminalIdentity(TerminalRequest.Browser(c),TerminalRequest.Proof(c)),input,c.RequestAborted)))
+            .WithSummary("执行工序、记录参数及异常复核").RequireAuthorization();
         var instructions=new SopDesk(source,demo);
         api.MapGet("/sop",async(HttpContext c,int? line,string? batch,string? device,long? doc,string? q,long? before,long? history,bool? omitMedia)=>
             Results.Json(await instructions.Read(Staff.Read(c.User),line??0,batch??"",device??"",doc??0,q??"",before??0,history??0,omitMedia??false,c.RequestAborted)))

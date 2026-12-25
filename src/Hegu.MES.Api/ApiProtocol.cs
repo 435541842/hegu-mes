@@ -134,7 +134,7 @@ static class ApiProtocol
                 // Only route templates, never request bodies, raw paths, cookies or query strings.
                 if(route.StartsWith("/api/v1/",StringComparison.Ordinal) &&
                    (status==403 || c.User.Identity?.IsAuthenticated==true &&
-                    (c.Request.Method!="GET" || route is "/api/v1/operations/notifications" or "/api/v1/operations/alerts" or "/api/v1/operations/rollout-review" or "/api/v1/metrology" or "/api/v1/industry" or "/api/v1/security" or "/api/v1/mdm" or "/api/v1/automation" or "/api/v1/extensions" or "/api/v1/governance" or "/api/v1/events"
+                    (c.Request.Method!="GET" || route is "/api/v1/operations/notifications" or "/api/v1/operations/alerts" or "/api/v1/operations/rollout-review" or "/api/v1/process" or "/api/v1/metrology" or "/api/v1/industry" or "/api/v1/security" or "/api/v1/mdm" or "/api/v1/automation" or "/api/v1/extensions" or "/api/v1/governance" or "/api/v1/events"
                         or "/api/v1/transfers/{key}/file" or "/api/v1/payroll")))
                 {
                     try { await audit.Record(c.User.Identity?.Name??"匿名",c.Request.Method+" "+route,status,gate.OnSite(c),c.TraceIdentifier); }

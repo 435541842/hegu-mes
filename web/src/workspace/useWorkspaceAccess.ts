@@ -9,6 +9,7 @@ const quality = [...management, 'qc'];
 const equipment = [...management, 'operator'];
 const finance = ['admin', 'viewer'];
 const roles: Record<string, readonly string[]> = {
+  process: [...quality, 'worker', 'operator', 'data'],
   ebr: [...quality, 'worker', 'operator'],
   mdm: [...management, 'data'],
   group: warehouse, purchase: warehouse, delivery: warehouse, spares: warehouse, wms: warehouse,

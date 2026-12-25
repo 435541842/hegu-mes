@@ -10,6 +10,7 @@ import { BookOpenCheck, ScanLine, ShieldCheck, Search, ChevronRight, Menu, Refre
 import AuditBoard from './AuditBoard.vue';
 import { defineAsyncComponent } from 'vue';
 const EbrDesk = defineAsyncComponent(() => import('./EbrDesk.vue'));
+const ProcessDesk = defineAsyncComponent(() => import('./ProcessDesk.vue'));
 const SopDesk = defineAsyncComponent(() => import('./SopDesk.vue'));
 const AndonDesk = defineAsyncComponent(() => import('./AndonDesk.vue'));
 const Wallboard = defineAsyncComponent(() => import('./Wallboard.vue'));
@@ -1292,6 +1293,7 @@ function exportCsv() {
         </div>
       </header>
       <div class="content" @click="account = false">
+        <button v-if="['feed','reports','pda'].includes(page) && hasMenu('process')" class="btn" style="margin:0 8px 12px 0" @click="go('process',{batch:selected})">批次工艺与参数</button>
         <button v-if="['feed','reports','pda'].includes(page) && hasMenu('sop')" class="btn" style="margin-bottom:12px" @click="go('sop',{tab:'work',batch:selected,device:paired?.device||device})">
           <BookOpenCheck :size="16" />{{offline?'离线指导书':'本工位作业指导书'}}
         </button>
@@ -1385,6 +1387,8 @@ function exportCsv() {
         <PdaDesk v-else-if="page==='pda' && hasMenu('pda')" :key="session.user" :session="workSession" :offline="offline" :onsite="onsite" :paired="paired" :device="device" :pending="queue.length" :inbox="inbox" :menus="visibleNav.map(n=>n.k)" @go="go" @toast="toast" @reload="reload" />
         <EbrDesk v-else-if="page==='ebr' && hasMenu('ebr')" :key="session.user+session.factoryCode" :session="workSession"
           :onsite="onsite" :offline="offline" :shortcut="shortcut" @toast="toast" @trace="lookup" />
+        <ProcessDesk v-else-if="page==='process' && hasMenu('process')" :key="session.user+session.factoryCode"
+          :onsite="onsite" :offline="offline" :device="paired?.device||device" :initial="shortcut?.batch||''" />
         <SopDesk v-else-if="page==='sop' && hasMenu('sop')" :key="session.user+session.factoryCode" :session="workSession"
           :onsite="onsite" :offline="offline" :shortcut="shortcut" :device="paired?.device||device" :paired-line="paired?.line" @toast="toast" @back="go('feed')"/>
         <AndonDesk v-else-if="page==='andon' && hasMenu('andon')" :equipment="hasMenu('equipment')" @equipment="jump=>go('equipment',jump)" :key="'andon-'+session.user"

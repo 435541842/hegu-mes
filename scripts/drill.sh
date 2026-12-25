@@ -102,8 +102,8 @@ migrate > "$lab/migrate1.log" 2>&1 & a=$!
 migrate > "$lab/migrate2.log" 2>&1 & b=$!
 wait "$a" || { tail -8 "$lab/migrate1.log"; exit 1; }
 wait "$b" || { tail -8 "$lab/migrate2.log"; exit 1; }
-[[ $(sql 1 "select count(*)=57 and max(version)=57 from schema_migrations") == t ]]
-echo "并发迁移通过，57 个版本各执行一次"
+[[ $(sql 1 "select count(*)=58 and max(version)=58 from schema_migrations") == t ]]
+echo "并发迁移通过，58 个版本各执行一次"
 export MES_METRICS_TOKEN="$(openssl rand -hex 24)"
 if [[ "${BULK_LOAD:-0}" != 1 ]]; then export MES_PILOT_LINE=1; fi
 MES_API_DOCS=1 service 1
@@ -168,7 +168,7 @@ fi
 node tests/drill.mjs alert
 (cd "$app_dir"; exec dotnet "$worker_assembly") >>"$lab/worker.log" 2>&1 &
 worker=$!
-awaitsql 1 "select exists(select 1 from worker_pulse where version='7.7.0')"
+awaitsql 1 "select exists(select 1 from worker_pulse where version='7.8.0')"
 CURL_CA_BUNDLE="$lab/tls.crt" MES_CHECK_WORKER=1 bash ops/check-entry.sh https://127.0.0.1:5911 https://127.0.0.1:5912
 CURL_CA_BUNDLE="$lab/tls.crt" bash ops/check-pilot.sh 1 https://127.0.0.1:5911 https://127.0.0.1:5912 https://127.0.0.1:5921 https://127.0.0.1:5922
 if CURL_CA_BUNDLE="$lab/tls.crt" MES_EXPECT_PILOT_LINE=2 bash ops/check-entry.sh https://127.0.0.1:5911 https://127.0.0.1:5912 > "$lab/wrong-line.log" 2>&1; then exit 1; fi

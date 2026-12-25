@@ -108,6 +108,11 @@ if (phase === 'alert') {
   await site.api('accounts',{...account,fullName:'隔离试点质检',roleKey:'qc',enabled:true,note:'试运行质检'})
   await inspector.api('login',account)
   const trialWork=await trialOrder(site,peer)
+  const pair={factory:'MAIN',line:1, product:'P71',note:'双节点工艺验证'}
+  await site.api('process/routes',{...pair,id:randomUUID(),action:'提交',revision:0,name:'试点混合',
+    steps:[{name:'混合',device:'D01',mode:'投料与报工',minimumSeconds:0,
+      limits:[{name:'转速',unit:'rpm',min:'80',target:'100',max:'120'}]}]})
+  await inspector.api('process/routes',{...pair,id:randomUUID(),action:'发布',revision:1})
   for(const item of board.items){
     revision=item===board.items.at(-1)
       ? await register(site,item,'整改','全厂培训待办',{owner:trainee.login,hours:8})
@@ -148,6 +153,8 @@ if (phase === 'alert') {
   assert(!revoked.ready && !revoked.pilotReady && revoked.report.snapshot.scope.usable)
   const outside=client(5912)
   await outside.login()
+  await outside.api('process/steps',{id:randomUUID(),factory:'MAIN',action:'开始',batch,revision:0,
+    device:'D01',terminal:outside.terminal,note:'远程流转禁止'},403)
   const alert=Number(readFileSync(lab+'/alert51.txt','utf8'))
   await outside.api('operations/alerts/scan',{})
   const restored=(await outside.api('operations/alerts?alert='+alert)).detail

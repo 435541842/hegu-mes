@@ -10,7 +10,10 @@ for (const [roleKey, expected] of Object.entries(menus)) {
   test('6.1 menu compatibility / ' + roleKey, () => {
     const session = ref({ roleKey, onsite: true });
     const access = useWorkspaceAccess({ session, s: ref({}) });
-    assert.deepEqual(access.visibleNav.value.map(n => n.k), expected);
+    const allowed = [...expected];
+    if (['admin', 'qc', 'leader', 'operator', 'viewer', 'worker', 'data'].includes(roleKey))
+      allowed.splice(allowed.indexOf('sop'), 0, 'process');
+    assert.deepEqual(access.visibleNav.value.map(n => n.k), allowed);
     session.value.onsite = false;
     assert.equal(access.canScan.value, false);
     assert.equal(access.canReconcile.value, false);

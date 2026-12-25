@@ -72,6 +72,7 @@ export const nav = [
   { k: 'planning', name: '生产计划', icon: Factory, customOnly: true },
   { k: 'daily', name: '生产日报', icon: ClipboardList, customOnly: true },
   { k: 'ebr', name: '电子批记录', icon: NotebookPen },
+  { k: 'process', name: '工艺路线', icon: GitBranch },
   { k: 'sop', name: '作业指导书', icon: BookOpenCheck },
   { k: 'andon', name: '安灯协同', icon: Bell },
   { k: 'command', name: '现场指挥中心', icon: RadioTower, customOnly: true },

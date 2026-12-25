@@ -72,6 +72,13 @@ export async function produceTrial(site, station, qa, wo, review) {
   });
   await qa.act('inspect', { batch, kind: '清场', passed: true, photo });
   await site.act('issue', { batch, lot, qty: 2, target: 'D01' });
+  const step = (action, revision, values) =>
+    station.api('process/steps', {
+      id: randomUUID(), factory: 'MAIN', batch, revision, action, values,
+      device: 'D01', terminal: station.terminal, note: '试点工艺参数',
+    });
+  await step('开始', 0);
+  await step('记录', 1, ['100']);
   const feed = { id: randomUUID(), batch, lot, qty: 1 };
   await station.act('feed', feed);
   await station.act('feed', feed);
@@ -97,6 +104,8 @@ export async function produceTrial(site, station, qa, wo, review) {
     weightOk: true,
   });
   await station.act('report', { batch, qty });
+  await step('完成', 2);
+  assert.equal((await qa.api('process?batch=' + batch)).current.state, '已完成');
   await review(batch);
   const job = (await station.act('print', { batch, qty })).id;
   await station.act('printed', { batch, job, qty });

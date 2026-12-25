@@ -3,8 +3,10 @@ namespace Hegu.MES.Infrastructure;
 using System.Text.Json.Nodes;
 sealed class ProductionRepository(Db db) : IProductionRepository
 {
+    public Task CheckRoute(string batch,string action,bool replay)=>ProcessGate.Check(db,batch,action,replay);
     public async Task BindInstructions(string batch)
     {
+        await ProcessGate.Bind(db,batch);
         var args=new {batch};
         await db.Exec("""
             select pg_advisory_xact_lock_shared(580001,o.line)
@@ -62,7 +64,7 @@ sealed class ProductionRepository(Db db) : IProductionRepository
     public Task<JsonObject> LockBatch(string batch, bool concurrentFeed = false) =>
         // Feed never mutates the batch. Concurrent scans may share the batch gate,
         // but each still exclusively locks its allocation. All other writers conflict.
-        db.Get("select * from batches where code=@batch" +
+        db.Get("select b.*,exists(select 1 from process_bindings k where k.batch=b.code) routed from batches b where b.code=@batch" +
             (concurrentFeed ? " for share" : " for no key update"), new { batch });
     public Task<JsonObject> LockLine(string wo) =>
         db.Get("select l.id from orders o join lines l on l.id=o.line where o.code=@wo for share of l", new { wo });

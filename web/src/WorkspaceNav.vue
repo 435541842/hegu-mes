@@ -35,7 +35,7 @@ const groups = [
   ['工作台', 'home pda group workflow decisions overview'],
   [
     '生产执行',
-    'planning aps orders feed reports daily shifts screen command andon sop incidents',
+    'planning aps orders feed reports daily shifts screen command andon process sop incidents',
   ],
   ['仓储物流', 'stock wms ship print ledger'],
   ['质量与追溯', 'qc qms qstandards qanalysis trace ebr recalls'],
@@ -330,7 +330,7 @@ defineExpose({ edit });
       <i /><label>{{
         session.demo ? '本地演示环境' : onsite ? '厂内生产环境' : '远程管理入口'
       }}</label
-      ><small>v7.7.0</small>
+      ><small>v7.8.0</small>
     </div>
   </aside>
   <dialog

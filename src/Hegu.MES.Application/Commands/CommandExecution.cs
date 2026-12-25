@@ -102,6 +102,7 @@ sealed partial class CommandExecution(ICommandSession store, Staff staff, IComma
         {
             b = await store.Production.LockBatch(batch, concurrentFeed: action == "feed");
             wo = b.Str("wo");
+            if (b.Flag("routed")) await store.Production.CheckRoute(batch,action,p.Str("grant")!="");
             if (LineCase.SuspendedCommand(action)) await store.Production.RequireRunningLine(wo);
             if (action is "stock" or "stageWip" or "release" or "releaseWip" or "ship")
                 Require(!await store.Production.MissingIngredient(batch), "必需物料净耗不足，请核查本批及上游半成品");

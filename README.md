@@ -1,12 +1,16 @@
 # 禾谷 MES
 
-[![MES CI](https://github.com/435541842/hegu-mes/actions/workflows/mes.yml/badge.svg?branch=main)](https://github.com/435541842/hegu-mes/actions/workflows/mes.yml)　**v7.7.0** · ASP.NET Core 10 · PostgreSQL 17 · Vue 3 · Android PDA
+[![MES CI](https://github.com/435541842/hegu-mes/actions/workflows/mes.yml/badge.svg?branch=main)](https://github.com/435541842/hegu-mes/actions/workflows/mes.yml)　**v7.8.0** · ASP.NET Core 10 · PostgreSQL 17 · Vue 3 · Android PDA
 
 禾谷 MES 是面向食品工厂的制造执行系统。以一批薯片为例，仓管员按批号发料，操作员扫码投料并报工，质检员按成品批次放行。发现某批原料异常时，可以沿实际投料记录查出受影响的半成品、成品和出货单。
 
 [本机启动](#本机启动) · [扫码演示](docs/本机演示.md) · [文档索引](docs/README.md) · [部署手册](docs/打包与首次发布.md) · [版本沿革](docs/版本沿革.md)
 
 ![禾谷 MES 生产总览，展示计划与实际产量、产线进度、工单状态及待处理事项。截图使用本机演示数据。](docs/images/production-overview.png)
+
+## v7.8 动态工艺路线与生产参数
+
+在「工艺路线 → 路线管理」按产线与产品编排工序，发布后仅新批次绑定。现场从「扫码投料」或「报工与退料」进入「批次工艺与参数」。参数超限会留档并阻止流转，复测合格、异人复核及离线核账完成后方可继续。[工艺操作、权限与升级说明](docs/动态工艺路线与生产参数.md)
 
 ## v7.7 多计量单位与精密称量
 
