@@ -107,6 +107,21 @@ if (phase === 'alert') {
   const account={login:'quality.71',password:randomUUID()+'!A1'}
   await site.api('accounts',{...account,fullName:'隔离试点质检',roleKey:'qc',enabled:true,note:'试运行质检'})
   await inspector.api('login',account)
+  // Independent lab samples must never advance the physical production batch.
+  const labKey={factory:'MAIN',industry:'cosmetics',item:'LAB-HA',stage:'成品',note:'隔离质检演练'}
+  const draft79={...labKey,id:randomUUID(),action:'提交',revision:0,basis:'演练文件',keepDays:10,
+    points:[{category:'包材相容性',name:'样件外观',method:'外部报告核对',unit:'',expected:'符合',low:'',high:'',day:0,blocking:true}]}
+  await site.api('lab/standards',draft79)
+  await peer.api('lab/standards',draft79)
+  await inspector.api('lab/standards',{...labKey,id:randomUUID(),action:'发布',revision:1})
+  const standard79=(await site.api('lab/samples?standard=LAB-HA')).standards[0]
+  const labAction=(client,action,revision,extra={})=>client.api('lab/samples',{
+    id:randomUUID(),factory:'MAIN',code:'LAB-HA-01',action,revision,note:'专项质检演练',...extra})
+  await labAction(inspector,'登记',0,{line:1,lot:'SIM-HA',publication:standard79.operation,location:'隔离室',quantity:'1',unit:'份'})
+  await labAction(inspector,'检验',1,{point:1,value:'符合',evidence:'HA-REPORT-79'})
+  await labAction(review,'复核',2)
+  assert.equal((await labAction(site,'模拟放行',3)).state,'模拟放行')
+  assert.equal((await peer.api('lab/samples?code=LAB-HA-01')).current.events.length,4)
   const trialWork=await trialOrder(site,peer)
   const pair={factory:'MAIN',line:1, product:'P71',note:'双节点工艺验证'}
   await site.api('process/routes',{...pair,id:randomUUID(),action:'提交',revision:0,name:'试点混合',
@@ -153,6 +168,7 @@ if (phase === 'alert') {
   assert(!revoked.ready && !revoked.pilotReady && revoked.report.snapshot.scope.usable)
   const outside=client(5912)
   await outside.login()
+  await outside.api('lab/samples',{id:randomUUID(),factory:'MAIN',code:'LAB-HA-01',revision:4,action:'处置',note:'远程质检禁止'},403)
   await outside.api('process/steps',{id:randomUUID(),factory:'MAIN',action:'开始',batch,revision:0,
     device:'D01',terminal:outside.terminal,note:'远程流转禁止'},403)
   const alert=Number(readFileSync(lab+'/alert51.txt','utf8'))

@@ -330,7 +330,7 @@ defineExpose({ edit });
       <i /><label>{{
         session.demo ? '本地演示环境' : onsite ? '厂内生产环境' : '远程管理入口'
       }}</label
-      ><small>v7.8.0</small>
+      ><small>v7.9.0</small>
     </div>
   </aside>
   <dialog

@@ -1420,7 +1420,7 @@ function exportCsv() {
         />
         <QualityDesk
           v-else-if="['qms','qstandards','qanalysis'].includes(page) && visibleNav.some(n=>n.k===page)"
-          :key="page + session.user" :menu="page" :session="workSession" :onsite="onsite"
+          :key="page + session.user + session.factoryCode" :menu="page" :session="workSession" :onsite="onsite"
           :offline="offline" :device="device" @reload="reload" @toast="toast"
         />
         <EquipmentDesk

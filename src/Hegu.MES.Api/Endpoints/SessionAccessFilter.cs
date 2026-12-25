@@ -28,6 +28,8 @@ internal static class SessionAccessFilter
                         "/api/v1/payroll" => ["payroll"],
                         "/api/v1/aps" => ["aps"],
                         "/api/v1/plm" => ["plm"],
+                        "/api/v1/lab/samples" => ["qms"],
+                        "/api/v1/lab/standards" => ["qstandards"],
                         "/api/v1/qms" => ["qms"],
                         "/api/v1/qstandards" => ["qstandards"],
                         "/api/v1/qanalysis" => ["qanalysis"],

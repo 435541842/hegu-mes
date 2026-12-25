@@ -15,10 +15,10 @@ import tempfile
 import time
 from urllib.parse import urlsplit
 
-VERSION = "7.8.0"
+VERSION = "7.9.0"
 SERVICES = ("mes.service", "mes-worker.service")
 APPROVER = Path("/etc/mes/release-approver.pem")
-RELEASE_STEPS = ("source dependencies web package pda ha postgres dotnet weighing process business concurrency observability "
+RELEASE_STEPS = ("source dependencies web package pda ha postgres dotnet weighing process lab business concurrency observability "
                  "identity notifications alerts lifecycle freeze line-cases production-board andon eam sop ebr "
                  "pilot workspace-load stop-db").split()
 
@@ -34,7 +34,7 @@ def checksum(data):
 
 BUSINESS_TABLES = set(("materials products lots orders batches purchase_orders allocations grants events "
                        "inspections printjobs shipments lines incoming_lots wip_lots ebr_versions "
-                       "erp_messages launch_history ops_alerts ops_alert_events rollout_incidents rollout_notices industry_profiles measure_policies weighings process_versions process_bindings process_records").split())
+                       "erp_messages launch_history ops_alerts ops_alert_events rollout_incidents rollout_notices industry_profiles measure_policies weighings process_versions process_bindings process_records lab_standards lab_samples lab_events").split())
 
 
 def validate_report(report, digest, schema):
@@ -56,7 +56,8 @@ def validate_report(report, digest, schema):
     balances = report.get("reconciliation")
     require(isinstance(balances, dict) and balances.keys() == BUSINESS_TABLES
             and all(type(v) is int and v >= 0 for v in balances.values())
-            and all(balances[k] > 0 for k in ("events", "lots", "batches", "launch_history", "industry_profiles", "measure_policies", "weighings", "process_versions", "process_bindings", "process_records")),
+            and all(balances[k] > 0 for k in ("events", "lots", "batches", "launch_history", "industry_profiles", "measure_policies", "weighings", "process_versions", "process_bindings", "process_records",
+                                          "lab_standards", "lab_samples", "lab_events")),
             "缺少完整的隔离恢复核账记录")
     require(report["version"] == VERSION and report["mode"] == "release" and report["status"] == "passed"
             and report["schema"] == checksum(schema) and report["recoveryRows"] > 0

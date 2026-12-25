@@ -49,6 +49,11 @@ kill -0 "$server"
 grep -Eq '^MES_TEST_SCHEMA=test_[0-9a-f]{32}$' .local/test-server.log
 [[ $(cat .local/server-5281.pid) == "$server" ]]
 curl -fsS "$BASE/api/v1/session" >/dev/null || { echo "测试服务启动超时"; exit 1; }
+if [[ "${LAB_TEST:-0}" == 1 ]]; then
+  node tests/lab.mjs
+  if [[ "${BROWSER_TEST:-0}" == 1 ]]; then node web/lab.mjs; fi
+  exit 0
+fi
 if [[ "${PROCESS_TEST:-0}" == 1 ]]; then
   node tests/process.mjs
   if [[ "${BROWSER_TEST:-0}" == 1 ]]; then node web/process.mjs; fi

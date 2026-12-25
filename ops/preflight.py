@@ -16,7 +16,8 @@ TABLES.update(lines="id", incoming_lots='lot collate "C"', wip_lots='batch colla
               ebr_versions='batch collate "C",version', erp_messages="seq", launch_history="seq",
               ops_alerts="id", ops_alert_events="alert,revision", rollout_incidents="alert,event",
               rollout_notices="id", industry_profiles="rehearsal,revision", measure_policies="material,revision", weighings="operation",
-              process_versions="operation", process_bindings="batch", process_records="operation")
+              process_versions="operation", process_bindings="batch", process_records="operation",
+              lab_standards="operation", lab_samples="operation", lab_events="operation")
 
 
 def capture(plant):
@@ -48,7 +49,7 @@ copy (select encode(sha256(convert_to(to_jsonb(t)::text,'UTF8')),'hex')
             proc.stdin.write(("\n".join(statements)+"\n").encode())
             proc.stdin.close()
             meta = json.loads(proc.stdout.readline())
-            if not meta["site"] or meta["schema"] != 58:
+            if not meta["site"] or meta["schema"] != 59:
                 raise ValueError("工厂标识或迁移版本不符")
             counts, digests = {}, {}
             table = None

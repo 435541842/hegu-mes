@@ -32,6 +32,19 @@ internal static class ManagementEndpoints
         api.MapGet("/plm",async (HttpContext c,string section,string? q,int? page,string? product,int? version) =>
             Results.Json(await DevelopmentQuery.Read(source,Staff.Read(c.User),section,q??"",page??0,product??"",version??0,c.RequestAborted)))
             .WithSummary("配方研发、试制及转产影响").RequireAuthorization();
+        var lab=new LabDesk(source,demo);
+        api.MapGet("/lab/standards",async(HttpContext c,string? industry,string? item,string? stage,string? q,int? page)=>
+            Results.Json(await lab.Standards(Staff.Read(c.User),industry??"",item??"",stage??"",q??"",page??0,c.RequestAborted)))
+            .WithSummary("行业质量标准、待审方案和版本历史").RequireAuthorization();
+        api.MapPost("/lab/standards",async(HttpContext c,LabStandardRequest input)=>
+            Results.Json(await lab.Design(Staff.Read(c.User),input,c.RequestAborted)))
+            .WithSummary("编制、审批或停用行业质量标准").RequireAuthorization();
+        api.MapGet("/lab/samples",async(HttpContext c,string? code,string? q,string? filter,int? page,int? before,string? standard)=>
+            Results.Json(await lab.Samples(Staff.Read(c.User),code??"",q??"",filter??"",page??0,before??0,standard??"",c.RequestAborted)))
+            .WithSummary("专项检验、留样与稳定性跟踪").RequireAuthorization();
+        api.MapPost("/lab/samples",async(HttpContext c,LabSampleRequest input)=>
+            Results.Json(await lab.Test(Staff.Read(c.User),input,c.RequestAborted)))
+            .WithSummary("厂内专项质检和模拟放行").RequireAuthorization();
         foreach(var menu in new[]{"qms","qstandards","qanalysis"})
         {
             api.MapGet("/"+menu,async (HttpContext c,string section,string? q,int? page) =>

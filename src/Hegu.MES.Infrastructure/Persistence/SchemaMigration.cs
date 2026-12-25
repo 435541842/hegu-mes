@@ -96,7 +96,8 @@ static class SchemaMigration
         ("Hegu.MES.Migrations.0055_rollout_risk.sql", "7.4 灰度投产风险监控与升级处置"),
         ("Hegu.MES.Migrations.0056_industry_profiles.sql", "7.6 工厂行业配置与版本复核"),
         ("Hegu.MES.Migrations.0057_weighing.sql", "7.7 物料计量与称量凭据"),
-        ("Hegu.MES.Migrations.0058_process_routes.sql", "7.8 动态工艺路线与生产参数")
+        ("Hegu.MES.Migrations.0058_process_routes.sql", "7.8 动态工艺路线与生产参数"),
+        ("Hegu.MES.Migrations.0059_industry_quality.sql", "7.9 行业质量标准与专项质检")
     ];
 
     internal static async Task Upgrade(Db db)

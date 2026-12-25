@@ -11,6 +11,9 @@ import {
 import { actions, request, date, fmt, type Row } from './api';
 import QualityDialog from './QualityDialog.vue';
 import QualityChart from './QualityChart.vue';
+import { defineAsyncComponent } from 'vue';
+const IndustryLab=defineAsyncComponent(()=>import('./IndustryLab.vue'));
+const specialty=ref(false);
 const props = defineProps<{
   menu: string;
   session: Row;
@@ -166,13 +169,18 @@ function inspectable(t: Row) {
 }
 </script>
 <template>
-  <section class="fin quality">
+  <IndustryLab v-if="specialty" :design="menu==='qstandards'" :offline="offline" :onsite="onsite"
+    @back="specialty=false;read()" />
+  <section v-else class="fin quality">
     <div class="spreadline">
       <div>
         <h1>{{ titles[menu] }}</h1>
         <p>{{ descriptions[menu] }}</p>
       </div>
       <div class="inlineops">
+        <button v-if="menu!=='qanalysis'" class="btn" @click="specialty=true" :disabled="offline">
+          {{ menu==='qstandards'?'行业标准':'专项质检' }}
+        </button>
         <button class="btn" @click="read" :disabled="loading || offline">
           <RefreshCw :size="15" />刷新
         </button>
