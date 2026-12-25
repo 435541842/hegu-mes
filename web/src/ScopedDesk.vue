@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { defineAsyncComponent } from 'vue';
+const WeighingPanel=defineAsyncComponent(()=>import('./production/WeighingPanel.vue'));
+const precision=ref(false);
 import { computed, ref } from 'vue';
 import { actions, type Row } from './api';
 const p = defineProps<{
@@ -16,7 +19,7 @@ const p = defineProps<{
   warning: string;
   busy: boolean;
 }>();
-const emit = defineEmits(['open', 'pick', 'scan', 'stop']);
+const emit = defineEmits(['open', 'pick', 'scan', 'stop', 'weigh']);
 const code = ref('');
 const focus = ref(p.focus || '');
 const shownLots = computed(()=>rows('lots').filter(l=>!focus.value || l.code===focus.value));
@@ -230,14 +233,17 @@ function scan() {
       <p v-if="!running.length">暂无在产批次</p>
       <template v-if="selected && page === 'feed'">
         <p class="warning" v-if="warning">{{ warning }}</p>
-        <form v-if="allowed('feed')" @submit.prevent="scan" class="item">
-          <input v-model.trim="code" placeholder="扫描或输入物料批号" /><button
+        <button v-if="allowed('feed')" type="button" class="btn" :disabled="busy || (offline && !precision)" @click="precision=!precision">{{precision?'返回整包扫码':'精密称量'}}</button>
+        <form v-if="allowed('feed')" @submit.prevent="!precision && scan()" class="item">
+          <input v-model.trim="code" placeholder="扫描或输入物料批号" /><button v-if="!precision"
             class="primary"
             :disabled="busy || !!warning || !code"
           >
             确认投料
           </button>
         </form>
+        <p v-if="precision && offline">精密称量需要联网，请恢复连接后重试。</p>
+        <WeighingPanel v-if="precision && allowed('feed') && !offline" :key="JSON.stringify([selected,device,code])" :batch="selected" :device="device" :lot="code" :locked="busy || !!warning" @submit="emit('weigh',$event);code=''"/>
         <p role="status">{{ feedback }}</p>
         <button
           v-if="allowed('report')"

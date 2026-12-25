@@ -129,7 +129,7 @@ sealed class CommandSession(Db db, PrintRoutes routes, NpgsqlConnection connecti
     public Task<string> Priority(JsonObject p, string lot) => Pilot.Priority(db, p, lot);
     public Task<string> Update(JsonObject p, string action, string actor, string role) => Pilot.Update(db, p, action, actor, role);
     public Task<(string, int)> Recall(JsonObject p, string action, JsonObject batch, string actor, string id, Func<string, int, Task> record) => Recalls.Apply(db, p, action, batch, actor, id, record);
-    public Task<(string Device, string Lot)> Undo(JsonObject b, JsonObject p) => Corrections.Undo(db, b, p);
+    public Task<(string Device, string Lot, decimal Quantity)> Undo(JsonObject b, JsonObject p) => Corrections.Undo(db, b, p);
     public Task<string> Configure(Staff staff, JsonObject p) => ProductionDay.Configure(db, staff, p);
     public Task<string> Record(Staff staff, JsonObject p, bool accept) => ProductionDay.Record(db, staff, p, accept);
     public Task<JsonObject> Import(Staff staff, JsonObject p) => BusinessImport.Process(db, staff, p, false);

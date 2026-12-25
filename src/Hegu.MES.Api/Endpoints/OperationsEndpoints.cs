@@ -6,6 +6,16 @@ internal static class OperationsEndpoints
 {
     public static void Map(RouteGroupBuilder api, WebApplication app, NpgsqlDataSource source, bool demo, ReadModels read, RequestWindow requests)
     {
+        var metrology = new MetrologyDesk(source,demo);
+        api.MapGet("/metrology", async (HttpContext c,string? q) =>
+            Results.Json(await metrology.Policies(Staff.Read(c.User),q,null,c.RequestAborted)))
+            .WithSummary("查询本厂物料计量规则").RequireAuthorization();
+        api.MapPost("/metrology", async (HttpContext c,MeasurePolicyRequest input) =>
+            Results.Json(await metrology.Policies(Staff.Read(c.User),null,input,c.RequestAborted)))
+            .WithSummary("设置物料公差和包装换算").RequireAuthorization();
+        api.MapPost("/weighing/preview", async (HttpContext c,WeighingQuery input) =>
+            Results.Json(await metrology.Preview(Staff.Read(c.User),new TerminalIdentity(TerminalRequest.Browser(c),TerminalRequest.Proof(c)),input,c.RequestAborted)))
+            .WithSummary("厂内预览本批配方、电子秤和精密称量").RequireAuthorization();
         var industries = new IndustryStore(source,demo);
         api.MapGet("/industry",async (HttpContext c,int? before) =>
             Results.Json(await industries.Read(Staff.Read(c.User),before??0,c.RequestAborted)))

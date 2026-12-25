@@ -74,7 +74,7 @@ sealed class BatchValidator : AbstractValidator<BatchRequest>
     public BatchValidator()
     {
         RuleFor(x => x.Batch).NotEmpty().WithMessage("请填写成品批号").MaximumLength(200).WithMessage("批号过长");
-        RuleFor(x => x.Qty).Must(n => n is >= 1 and <= 10000000 && n == decimal.Truncate(n)).WithMessage("数量须为 1 至 10000000 的整数");
+        RuleFor(x => x.Qty).Must(n => n is >= 1 and <= 10000000 && n == decimal.Truncate(n)).WithMessage("数量须为 1 至 10000000 的整数").Unless(x=>x is FeedRequest {Weighing:not null});
         RuleFor(x => ((FeedRequest)x).Lot).NotEmpty().WithMessage("请填写物料批号").When(x => x is FeedRequest);
         RuleFor(x => ((ShipmentRequest)x).Customer).NotEmpty().WithMessage("请选择客户").When(x => x is ShipmentRequest);
         RuleFor(x => ((OfflineScanRequest)x).Grant).NotEmpty().WithMessage("缺少离线授权").When(x => x is OfflineScanRequest);
@@ -92,6 +92,8 @@ sealed class BatchValidator : AbstractValidator<BatchRequest>
             "pack" or "label" or "release" => Input.Read<BatchRequest>(body),
             _ => null
         };
+        if(request is FeedRequest {Weighing:not null} && (action!="feed" || request.Qty is <=0 or >10000000 || decimal.Round(request.Qty,3)!=request.Qty))
+            throw new Rule("称量仅限在线投料，数量须为正数且不超过三位小数");
         return request == null ? null : this.Check(request);
     }
 }

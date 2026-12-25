@@ -17,6 +17,7 @@ internal static class SessionAccessFilter
                 {
                     string[] menus = route switch
                     {
+                        "/api/v1/weighing/preview" => ["feed"],
                         "/api/v1/mdm" => ["mdm"],
                         "/api/v1/extensions" or "/api/v1/extensions/submit" => ["extensions"],
                         "/api/v1/workflow" => ["workflow"],
@@ -67,7 +68,7 @@ internal static class SessionAccessFilter
                         "/api/v1/transfers" or "/api/v1/transfers/upload" or "/api/v1/transfers/export" or "/api/v1/transfers/{key}/control" or "/api/v1/transfers/{key}/permit" or "/api/v1/transfers/{key}/file" => ["transfers"],
                         _ => throw AccessProfile.Denied()
                     };
-                    string? action = route switch { "/api/v1/business-preview" => "businessImport", "/api/v1/transfers/upload" => "importTask", "/api/v1/transfers/export" => "exportTask", _ => null };
+                    string? action = route switch { "/api/v1/weighing/preview" => "feed", "/api/v1/business-preview" => "businessImport", "/api/v1/transfers/upload" => "importTask", "/api/v1/transfers/export" => "exportTask", _ => null };
                     await ScopedAccess.Demand(source, Staff.Read(c.User), menus, action, c.RequestAborted);
                 }
             }

@@ -1,12 +1,18 @@
 # 禾谷 MES
 
-[![MES CI](https://github.com/435541842/hegu-mes/actions/workflows/mes.yml/badge.svg?branch=main)](https://github.com/435541842/hegu-mes/actions/workflows/mes.yml)　**v7.6.0** · ASP.NET Core 10 · PostgreSQL 17 · Vue 3 · Android PDA
+[![MES CI](https://github.com/435541842/hegu-mes/actions/workflows/mes.yml/badge.svg?branch=main)](https://github.com/435541842/hegu-mes/actions/workflows/mes.yml)　**v7.7.0** · ASP.NET Core 10 · PostgreSQL 17 · Vue 3 · Android PDA
 
 禾谷 MES 是面向食品工厂的制造执行系统。以一批薯片为例，仓管员按批号发料，操作员扫码投料并报工，质检员按成品批次放行。发现某批原料异常时，可以沿实际投料记录查出受影响的半成品、成品和出货单。
 
 [本机启动](#本机启动) · [扫码演示](docs/本机演示.md) · [文档索引](docs/README.md) · [部署手册](docs/打包与首次发布.md) · [版本沿革](docs/版本沿革.md)
 
 ![禾谷 MES 生产总览，展示计划与实际产量、产线进度、工单状态及待处理事项。截图使用本机演示数据。](docs/images/production-overview.png)
+
+## v7.7 多计量单位与精密称量
+
+在「产线配置 → 计量规则」按物料设置公差和包装换算。在「扫码投料 → 精密称量」录入毛重与皮重，或读取本线电子秤。系统按批次配方复算净量，超差或无法精确扣账时拦截本次称量。普通整包扫码和离线授权继续可用。[操作说明与计量限制](docs/多计量单位与精密称量.md)
+
+![本机演练中，毛重 520 g 扣皮 20 g，按每袋 2 kg 换算成 0.25 袋](docs/images/weighing.png)
 
 ## v7.6 行业配置中心
 

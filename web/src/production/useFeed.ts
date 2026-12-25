@@ -168,7 +168,14 @@ export function useFeed({
       busy.value = false;
     }
   }
-  async function feed() {
+  async function feed(measurement?: {
+    reading: Row;
+    quantity: number;
+    stockUnit: string;
+    batch: string;
+    lot: string;
+    device: string;
+  }) {
     if (!allowed('feed')) return;
     if (!onsite.value) return;
     const code = barcode.value.trim();
@@ -182,12 +189,21 @@ export function useFeed({
       qualityWarning.value
     )
       return;
+    if (
+      measurement &&
+      (offline.value ||
+        measurement.batch !== selected.value ||
+        measurement.lot !== code ||
+        measurement.device !== device.value)
+    )
+      return;
     const ev = {
       terminal,
       id: crypto.randomUUID(),
       device: device.value,
       lot: code,
-      qty: 1,
+      qty: measurement?.quantity ?? 1,
+      ...(measurement ? { weighing: measurement.reading } : {}),
       batch: selected.value,
     };
     busy.value = true;
@@ -242,9 +258,14 @@ export function useFeed({
           code +
           ' · ' +
           material(lot(code)?.material) +
-          ' · 成功投料 1 ' +
-          (rows('materials').find((m) => m.code === lot(code)?.material)
-            ?.unit || '包');
+          (measurement
+            ? ' · 称量入账 ' +
+              measurement.quantity +
+              ' ' +
+              measurement.stockUnit
+            : ' · 成功投料 1 ' +
+              (rows('materials').find((m) => m.code === lot(code)?.material)
+                ?.unit || '包'));
         showScan(ev, '已入账');
         await reload();
       }

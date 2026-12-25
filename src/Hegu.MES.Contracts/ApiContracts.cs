@@ -14,7 +14,7 @@ public sealed record TransferControl(string Op, string Stage, int? Attempt, stri
 public sealed record TransferReceipt(Guid Id);
 
 public record BatchRequest(string Id, string Device, string Batch, decimal Qty, string? Terminal = null, string? Note = null) : IOperationRequest;
-public sealed record FeedRequest(string Id, string Device, string Batch, decimal Qty, string Lot, string? Terminal = null, string? Note = null)
+public sealed record FeedRequest(string Id, string Device, string Batch, decimal Qty, string Lot, string? Terminal = null, string? Note = null, WeighingInput? Weighing = null)
     : BatchRequest(Id, Device, Batch, Qty, Terminal, Note);
 public sealed record OfflineScanRequest(string Id, string Device, string Batch, decimal Qty, string Grant, string Occurred,
     string Terminal, string? Note = null) : BatchRequest(Id, Device, Batch, Qty, Terminal, Note);

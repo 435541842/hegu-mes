@@ -47,7 +47,7 @@ public interface IOperations
     Task<string> Priority(JsonObject p, string lot);
     Task<string> Update(JsonObject p, string action, string actor, string role);
     Task<(string, int)> Recall(JsonObject p, string action, JsonObject batch, string actor, string id, Func<string, int, Task> record);
-    Task<(string Device, string Lot)> Undo(JsonObject b, JsonObject p);
+    Task<(string Device, string Lot, decimal Quantity)> Undo(JsonObject b, JsonObject p);
     Task<string> Configure(Staff staff, JsonObject p);
     Task<string> Record(Staff staff, JsonObject p, bool accept);
     Task<JsonObject> Import(Staff staff, JsonObject p);

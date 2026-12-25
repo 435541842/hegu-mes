@@ -331,7 +331,7 @@ if (phase === 'alert') {
   await remote.act('product', {
     code: 'P',
     name: '测试成品',
-    bom: 'M',
+    bom: 'M', rates:'1',
     mode: '手动',
   })
   await remote.act('plmFacts',{material:'M',version:0,energy:1200,protein:10,fat:1,carbs:60,sodium:20,allergens:['小麦'],evidence:'TEST',note:'测试资料'})
@@ -412,13 +412,21 @@ if (phase === 'alert') {
     submit.note,
   )
   assert.equal((await remote.api('production-day')).handoffs[0].line, 1)
+  const measurePolicy={id:randomUUID(),factory:'MAIN',material:'M',tolerance:'0.2',piece:'瓶',count:20,revision:0,note:'主备计量演练'}
+  await remote.api('metrology',measurePolicy)
+  const firstDevice=devices[0]
+  const query={batch:firstDevice.batch,device:firstDevice.device,lot}
+  await remote.api('weighing/preview',query,403)
+  const {basis}=await firstDevice.station.api('weighing/preview',query)
+  const weighing={stamp:basis.stamp,unit:'瓶',gross:'20',tare:'0',cases:1}
+  assert.equal((await firstDevice.station.api('weighing/preview',{...query,reading:weighing})).result.quantity,1)
   const times = []
   const stopBurst = monitor()
   const replay = await Promise.all(
     devices.map(async ({ station, device, batch }) => {
       let first
       for (let k = 0; k < 8; k++) {
-        const entry = { id: randomUUID(), device, batch, lot, qty: 1 }
+        const entry = { id: randomUUID(), device, batch, lot, qty: 1, ...(batch===query.batch && device===query.device && k===0?{weighing}:{}) }
         const start = performance.now()
         await station.act('feed', entry)
         times.push(performance.now() - start)
@@ -730,7 +738,12 @@ if (phase === 'alert') {
   assert.ok((await station.api('messages?category=stock&q='+encodeURIComponent(fresh.lot))).items[0].seen)
   console.log(phase,'message receipts preserved')
   console.log(phase, 'supplier exchange receipt and frozen stock verified')
-  await station.act('feed', entry)
+  const replayed = await station.act('feed', entry)
+  assert.equal(replayed.weighing.net,20)
+  const measured = await station.api('weighing/preview',{batch:entry.batch,lot:entry.lot,device:entry.device})
+  assert.equal(measured.history.length,phase==='standby'?1:2)
+  assert.equal(measured.history[0].evidence.quantity,1)
+  console.log(phase,'measurement replay and quantities preserved')
   const qty = async () =>
     (await station.api('state')).allocations.find(
       (x) =>

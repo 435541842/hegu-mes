@@ -24,6 +24,7 @@ import PrinterTrial from './PrinterTrial.vue';
 const trial = ref<Row>();
 const NotificationDesk=defineAsyncComponent(()=>import('./NotificationDesk.vue'));
 const AlertCenter=defineAsyncComponent(()=>import('./AlertCenter.vue'));
+const MeasurePolicy=defineAsyncComponent(()=>import('./MeasurePolicy.vue'));
 const IndustryCenter=defineAsyncComponent(()=>import('./IndustryCenter.vue'));
 const LaunchDesk=defineAsyncComponent(()=>import('./LaunchDesk.vue'));
 const props = defineProps<{
@@ -191,6 +192,7 @@ const menus = [
   ['lines', '产线参数', SlidersHorizontal],
   ['shifts', '班次设置', CalendarClock],
   ['industry', '行业配置', Factory],
+  ['measure', '计量规则', SlidersHorizontal],
   ['people', '人员账号', Users],
   ['devices', '工位设备', MonitorSmartphone],
   ['printers', '打印机', Printer],
@@ -357,7 +359,7 @@ async function save() {
     <template v-for="[key, label, icon] in menus" :key="key">
       <button
         v-if="
-          !['people', 'status', 'alerts', 'notifications', 'shifts', 'industry', 'launch', 'readiness', 'access'].includes(
+          !['people', 'status', 'alerts', 'notifications', 'shifts', 'industry', 'measure', 'launch', 'readiness', 'access'].includes(
             key,
           ) ||
           admin ||
@@ -373,6 +375,7 @@ async function save() {
   </div>
   <NotificationDesk v-if="admin && tab === 'notifications'" :key="session.user" :offline="offline"/>
   <AlertCenter v-if="admin && tab === 'alerts'" :key="session.user+(shortcut?.message||'')" :initial="shortcut?.alert" :offline="offline" :session="session" />
+  <MeasurePolicy v-if="admin && tab === 'measure'" :key="session.user + session.factoryCode" :offline="offline"/>
   <IndustryCenter v-if="admin && tab === 'industry'" :key="session.user + session.factoryCode" :offline="offline" :session="session"/>
   <LaunchDesk v-if="admin && tab === 'launch'" :key="session.user" :offline="offline" :session="session" @go="(k:string)=>emit('go',k)" @check="tab='readiness'"/>
   <Readiness

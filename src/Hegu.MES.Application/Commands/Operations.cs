@@ -52,7 +52,7 @@ sealed partial class CommandExecution
                     {
                         var reversal = await store.Support.Undo(b, p);
                         sourceDevice = reversal.Device; lot = reversal.Lot;
-                        qty = -1; note = $"{original} · {p.Need("note")}";
+                        qty = -reversal.Quantity; note = $"{original} · {p.Need("note")}";
                     }
                     else
                     {

@@ -1,7 +1,7 @@
 namespace Hegu.MES.Infrastructure;
 
 using System.Text.Json.Nodes;
-sealed class StockRepository(Db db) : IStockRepository
+sealed partial class StockRepository(Db db) : IStockRepository
 {
     public async Task<MaterialLot> LockLot(string lot, bool shared)
     {

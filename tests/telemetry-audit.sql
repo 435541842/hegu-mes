@@ -10,7 +10,11 @@ begin
     raise exception 'missing fixture or writable %',tbl;
   exception when insufficient_privilege then null; end;
   begin
-    execute format('truncate %I',tbl)||case when tbl='io_bindings' then ', io_samples' else '' end;
+    -- Include FK dependents explicitly so PostgreSQL executes the protection triggers.
+    execute format('truncate %I',tbl)||case tbl
+      when 'io_bindings' then ', io_samples, weighings'
+      when 'io_samples' then ', weighings'
+      else '' end;
     raise exception 'truncate permitted %',tbl;
   exception when insufficient_privilege then null; end;
  end loop;

@@ -49,6 +49,14 @@ kill -0 "$server"
 grep -Eq '^MES_TEST_SCHEMA=test_[0-9a-f]{32}$' .local/test-server.log
 [[ $(cat .local/server-5281.pid) == "$server" ]]
 curl -fsS "$BASE/api/v1/session" >/dev/null || { echo "测试服务启动超时"; exit 1; }
+if [[ "${WEIGH_TEST:-0}" == 1 ]]; then
+  node tests/weighing.mjs
+  schema=$(sed -n 's/^MES_TEST_SCHEMA=//p' .local/test-server.log)
+  [[ "$schema" =~ ^test_[0-9a-f]{32}$ ]]
+  PATH="$ROOT/.local/pgtools/dist/bin:$PATH" PGPASSWORD="$(cat .local/dbpass)" psql -Xq -h 127.0.0.1 -p "$HEGU_TEST_PORT" -U hegu -d postgres -v ON_ERROR_STOP=1 -v schema="$schema" -f tests/weighing-audit.sql
+  if [[ "${BROWSER_TEST:-0}" == 1 ]]; then node web/weighing.mjs; fi
+  exit 0
+fi
 if [[ "${WORKSPACE_TEST:-0}" == 1 || "${FLOW_TEST:-0}" == 1 ]];then
   PATH="$ROOT/.local/pgtools/dist/bin:$PATH" PGPASSWORD="$(cat .local/dbpass)" node tests/analytics.mjs
   PATH="$ROOT/.local/pgtools/dist/bin:$PATH" PGPASSWORD="$(cat .local/dbpass)" node tests/governance.mjs

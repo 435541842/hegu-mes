@@ -97,7 +97,7 @@ async function save() {
     if (res.id !== payload.id || !res.ok) throw Error('回执不完整');
     chosen.value = undefined;
     saved.value = feed.value
-      ? '投料已撤销，原设备线边余量增加 1 件'
+      ? '投料已撤销，原设备线边余量增加 ' + r.qty + ' ' + (r.weighing?.stockUnit || '件')
       : qty.value === 0
         ? '该笔报工已作废'
         : '报工已改为 ' + qty.value + ' 箱';
@@ -163,7 +163,7 @@ async function save() {
           >
           <small>原操作号 {{ chosen.id }}</small>
           <p v-if="feed">
-            请确认这件物料未实际投入，并把实物放回原设备。仅撤销本次扫码，不改变仓库库存。
+            <b v-if="chosen.weighing">回补 {{chosen.qty}} {{chosen.weighing.stockUnit}} · </b>请确认这笔物料未实际投入，并把实物放回原设备。仅撤销本次扫码，不改变仓库库存。
           </p>
           <template v-else
             ><label
@@ -240,7 +240,7 @@ async function save() {
                 <td>{{ r.device }} / {{ r.actor }}</td>
                 <td>
                   {{ feed ? r.lot : r.qty
-                  }}<small v-if="!feed && r.qty !== r.original_qty"
+                  }}<small v-if="feed && r.weighing">称量 {{r.qty}} {{r.weighing.stockUnit}} · 净量 {{r.weighing.net}} {{r.weighing.unit}}</small><small v-if="!feed && r.qty !== r.original_qty"
                     >原报 {{ r.original_qty }} 箱</small
                   >
                 </td>
@@ -251,7 +251,7 @@ async function save() {
                         ? '已撤销'
                         : r.action === 'sync'
                           ? '离线补传'
-                          : '在线扫码'
+                          : r.weighing ? '精密称量' : '在线扫码'
                       : r.voided
                         ? '已作废'
                         : r.confirmed

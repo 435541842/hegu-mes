@@ -47,7 +47,8 @@ class Gates(unittest.TestCase):
                 ci.test_counts(root)
 
     def test_review(self):
-        self.assertEqual(ci.SUITES, deploy.RELEASE_STEPS[11:-1])
+        self.assertEqual(deploy.RELEASE_STEPS[8:12], ['weighing','business','concurrency','observability'])
+        self.assertEqual(ci.SUITES, deploy.RELEASE_STEPS[12:-1])
         report = dict(version=ci.VERSION,mode='release',status='passed',schema=deploy.checksum(b'x'),
                       artifacts={ci.PREFIX+'.tar.gz':'abc'}, recoveryRows=1,
                   rolloutReview=dict(demo=True,cycles=3,closed=2,repeated=1,reopened=1,returned=1,

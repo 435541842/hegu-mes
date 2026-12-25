@@ -154,7 +154,7 @@ sealed partial class CommandExecution(ICommandSession store, Staff staff, IComma
             case "sale" or "cancelSale" or "planOrder" or "movePlan" or "capacity" or "standards": await Planning(input); break;
             case "order" or "start": await Orders(); break;
             case "freeze" or "remainder" or "issue": await Materials(); break;
-            case "return" or "correct" or "handover" or "feed" or "reserve": await Allocation(); break;
+            case "return" or "correct" or "handover" or "feed" or "reserve": await Allocation((request as FeedRequest)?.Weighing); break;
             case "hold" or "sync" or "settle" or "reconcile": await Offline(); break;
             case "report" or "confirm": await Reporting(); break;
             case "inspect" or "remedy" or "recheck": await Inspection(); break;

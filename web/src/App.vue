@@ -62,7 +62,7 @@ import Dashboard from './Dashboard.vue';
 import QueryStudio from './QueryStudio.vue';
 import DeskStrip from './DeskStrip.vue';
 import Production from './Production.vue';
-import Corrections from './Corrections.vue';
+const Corrections = defineAsyncComponent(()=>import('./Corrections.vue'));
 import { example, parse } from './excel';
 import {
   terminal,
@@ -1540,6 +1540,7 @@ function exportCsv() {
           :busy="busy || !!uncertain"
           @open="open"
           @pick="selected = $event"
+          @weigh="barcode = $event.lot;feed($event)"
           @scan="
             barcode = $event;
             feed();
@@ -1868,7 +1869,7 @@ function exportCsv() {
               <p v-if="page === 'feed' && wrongLine" class="warning fail">
                 本机已绑定 {{ paired?.line }} 号线，请选择对应产线批次。
               </p>
-              <FeedPanel v-if="onsite && page === 'feed'" :controller="feedController"
+              <FeedPanel v-if="onsite && page === 'feed'" :controller="feedController" :batch="selected"
                 :camera-key="selected + device + session.user" :device="device"
                 :busy="busy" :wrong-line="wrongLine" :device-fault="!!deviceFault"
                 :quality-warning="qualityWarning" :offline="offline" :can-scan="canScan"
@@ -1888,7 +1889,7 @@ function exportCsv() {
           </section>
           <div
             class="search"
-            v-if="!['feed', 'reports', 'trace'].includes(page) && !(page==='config' && ['launch','industry'].includes(adminTab))"
+            v-if="!['feed', 'reports', 'trace'].includes(page) && !(page==='config' && ['launch','industry','measure'].includes(adminTab))"
           >
             <Search :size="17" /><input
               v-model.trim="query"

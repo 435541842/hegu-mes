@@ -7,7 +7,7 @@ public interface IAllocationRepository
     Task<bool> Blocked(string aid);
     Task Save(StockAllocation allocation);
 }
-public interface IStockRepository : Modules.Inventory.ILineStock, Modules.Purchasing.IReceiptStock
+public interface IStockRepository : IWeighingRepository, Modules.Inventory.ILineStock, Modules.Purchasing.IReceiptStock
 {
     Task<MaterialLot> LockLot(string lot, bool shared);
     Task<int> SetFrozen(string lot, bool value);
