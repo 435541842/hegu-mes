@@ -37,7 +37,8 @@ try {
   await btn(home, '全部').click();
   await home.locator('tbody tr').first().waitFor();
   await shot('home');
-  assert.equal(await nav.locator('button').count(), 48);
+  assert.equal(await nav.locator('button').count(), 49);
+  assert.equal(await btn(nav, '工艺路线').count(), 1);
   assert.equal(await nav.getByText('主数据中心',{exact:true}).count(),1);
   const bars = home.locator('.line-bar');
   await btn(home, '达成率').click();
