@@ -13,6 +13,6 @@ public sealed record InspectionResult(bool Passed, string Note)
     {
         if (!Passed && string.IsNullOrWhiteSpace(Note)) throw new Rule("请记录异常原因");
         if (Note.Length > 200) throw new Rule("说明不能超过 200 字");
-        if (!photo && kind is "清场" or "首袋喷码") throw new Rule("请拍照留档");
+        if (!photo && IndustryCatalog.Production.PhotoChecks.Contains(kind)) throw new Rule("请拍照留档");
     }
 }

@@ -74,7 +74,7 @@ def test_counts(folder):
         suites = {item.attrib['storage'].split('/')[-1] for item in run.findall('.//{*}UnitTest')}
         insist(len(suites) == 1, '无法识别测试程序集')
         result[suites.pop().lower()] = int(stats['passed'])
-    for key, minimum in [('domain.tests', 377), ('application.tests', 25), ('integrationtests', 47), ('architecturetests', 19)]:
+    for key, minimum in [('domain.tests', 389), ('application.tests', 29), ('integrationtests', 47), ('architecturetests', 19)]:
         insist(result.get('hegu.mes.' + key + '.dll', 0)
                >= minimum, '回归集缺失或缩小 ' + key)
     return result
@@ -195,7 +195,7 @@ class Pipeline:
         archive, = (self.src/'.local').glob('mes-*.tar.gz')
         self.bundle = Path(str(archive)[:-7])
         schema = self.bundle/'SCHEMA256'
-        insist(schema.read_bytes() == (self.src/'tests/fixtures/7.4.0-SCHEMA256').read_bytes(),
+        insist(schema.read_bytes() == (self.src/'tests/fixtures/7.6.0-SCHEMA256').read_bytes(),
                '已发布迁移清单不一致')
         self.report['schema'] = digest(schema)
         self.run('python3','tests/deploy.py',str(archive))
@@ -229,7 +229,7 @@ class Pipeline:
                '恢复校验失败')
         self.report['recoveryRows'] = len(expected.splitlines())
         manifest = json.loads((lab/'baseline.json').read_bytes())
-        insist(manifest['schema'] == 55 and len(manifest['tables']) == 22, '核账范围缺失')
+        insist(manifest['schema'] == 56 and len(manifest['tables']) == 23 and manifest['tables']['industry_profiles']['rows']==2, '核账范围缺失')
         trial = json.loads((lab/'trial.json').read_bytes())
         inspection = json.loads((lab/'inspect.json').read_bytes())
         pilot = dict(line=inspection['line'], feeds=trial['feeds'], confirmed=trial['confirmed'],
@@ -290,6 +290,12 @@ class Pipeline:
                    '复盘响应、退回与复发核查未通过')
             self.report['rolloutReview'] = review
             shutil.copyfile(self.src/'.local/rollout-review.json', self.out/'rollout-review.json')
+            industry = json.loads((self.src/'.local/industry.json').read_bytes())
+            insist(industry.pop('release') == VERSION and industry == dict(demo=True,factories=2,templates=3,revision=8,production="food",
+                      target="cosmetics",isolated=True,independent=True,restored=True,conflict=True,idempotent=True),
+                   '缺少行业配置隔离与复核验证')
+            self.report['industry'] = industry
+            shutil.copyfile(self.src/'.local/industry.json', self.out/'industry.json')
             self.report['rolloutRisk'] = risk
             shutil.copyfile(self.src/'.local/rollout-risk.json', self.out/'rollout-risk.json')
             self.report['rollout'] = sample

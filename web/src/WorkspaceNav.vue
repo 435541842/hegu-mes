@@ -52,6 +52,8 @@ const editing = ref(false);
 const query = ref(''),
   search = ref<HTMLInputElement>(),
   dialog = ref<HTMLDialogElement>();
+const matchesIndustry = computed(() => p.session.roleKey === 'admin' &&
+  !!query.value.trim() && '行业配置中心'.includes(query.value.trim()));
 const matchesLaunch = computed(
   () =>
     p.session.roleKey === 'admin' &&
@@ -78,7 +80,7 @@ const filtered = computed(() =>
   p.menus.filter(
     (m) =>
       m.name.toLowerCase().includes(query.value.trim().toLowerCase()) ||
-      (matchesLaunch.value && m.k === 'config'),
+      ((matchesLaunch.value || matchesIndustry.value) && m.k === 'config'),
   ),
 );
 const sections = computed(() => {
@@ -121,9 +123,9 @@ function toggle(label: string) {
     : [...openGroups.value, label];
 }
 function go(k: string) {
-  const launch = k === 'config' && matchesLaunch.value;
+  const settings = matchesIndustry.value ? 'industry' : matchesLaunch.value ? 'launch' : '';
   query.value = '';
-  if (launch) emit('settings');
+  if (k === 'config' && settings) emit('settings', settings);
   emit('go', k);
 }
 function resetDraft() {
@@ -302,12 +304,12 @@ defineExpose({ edit });
           :key="n.k"
           :class="{ selected: selected === n.k }"
           :aria-current="n.k === selected ? 'page' : undefined"
-          :aria-label="matchesLaunch && n.k === 'config' ? '上线验收' : n.name"
+          :aria-label="n.k === 'config' && matchesIndustry ? '行业配置中心' : matchesLaunch && n.k === 'config' ? '上线验收' : n.name"
           :title="n.name"
           @click="go(n.k)"
         >
           <component :is="n.icon" :size="17" :stroke-width="1.8" /><label>{{
-            matchesLaunch && n.k === 'config' ? '上线验收' : n.name
+            n.k === 'config' && matchesIndustry ? '行业配置中心' : matchesLaunch && n.k === 'config' ? '上线验收' : n.name
           }}</label>
           <span v-if="n.k === 'workflow' && workflows && !offline">{{
             workflows
@@ -328,7 +330,7 @@ defineExpose({ edit });
       <i /><label>{{
         session.demo ? '本地演示环境' : onsite ? '厂内生产环境' : '远程管理入口'
       }}</label
-      ><small>v7.5.0</small>
+      ><small>v7.6.0</small>
     </div>
   </aside>
   <dialog

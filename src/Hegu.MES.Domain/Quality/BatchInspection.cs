@@ -17,8 +17,8 @@ public sealed class BatchInspection(string batch, string state)
     public static IEnumerable<string> RequiredEvidence(string action, bool outstanding)
     {
         if (outstanding) throw new Rule("批次有未关闭的质检异常，请先完成整改和复验");
-        yield return "清场";
-        if (action is "pack" or "label" or "release" or "ship") yield return "首袋喷码";
+        foreach (var kind in IndustryCatalog.Production.PhotoChecks)
+            if (kind=="清场" || action is "pack" or "label" or "release" or "ship") yield return kind;
     }
 
     private void EnsureEditable()
@@ -39,7 +39,7 @@ public sealed class BatchInspection(string batch, string state)
         PatrolReading? reading, string note, bool photo)
     {
         EnsureEditable();
-        if (kind is not ("清场" or "首袋喷码" or "巡检" or "终检")) throw new Rule("检查类型无效");
+        if (!IndustryCatalog.Production.Checks.Contains(kind)) throw new Rule("检查类型无效");
         if (previous != "")
         {
             if (issue == null || !issue.Remedied || issue.Batch != batch || issue.Kind != kind || previous != issue.Id)

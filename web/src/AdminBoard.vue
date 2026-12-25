@@ -2,6 +2,7 @@
 import { defineAsyncComponent, ref, computed, watch } from 'vue';
 import {
   Activity,
+  Factory,
   BellRing,
   Send,
   CalendarClock,
@@ -23,6 +24,7 @@ import PrinterTrial from './PrinterTrial.vue';
 const trial = ref<Row>();
 const NotificationDesk=defineAsyncComponent(()=>import('./NotificationDesk.vue'));
 const AlertCenter=defineAsyncComponent(()=>import('./AlertCenter.vue'));
+const IndustryCenter=defineAsyncComponent(()=>import('./IndustryCenter.vue'));
 const LaunchDesk=defineAsyncComponent(()=>import('./LaunchDesk.vue'));
 const props = defineProps<{
   s: Row;
@@ -188,6 +190,7 @@ const alerts = computed(() => {
 const menus = [
   ['lines', '产线参数', SlidersHorizontal],
   ['shifts', '班次设置', CalendarClock],
+  ['industry', '行业配置', Factory],
   ['people', '人员账号', Users],
   ['devices', '工位设备', MonitorSmartphone],
   ['printers', '打印机', Printer],
@@ -354,7 +357,7 @@ async function save() {
     <template v-for="[key, label, icon] in menus" :key="key">
       <button
         v-if="
-          !['people', 'status', 'alerts', 'notifications', 'shifts', 'launch', 'readiness', 'access'].includes(
+          !['people', 'status', 'alerts', 'notifications', 'shifts', 'industry', 'launch', 'readiness', 'access'].includes(
             key,
           ) ||
           admin ||
@@ -370,6 +373,7 @@ async function save() {
   </div>
   <NotificationDesk v-if="admin && tab === 'notifications'" :key="session.user" :offline="offline"/>
   <AlertCenter v-if="admin && tab === 'alerts'" :key="session.user+(shortcut?.message||'')" :initial="shortcut?.alert" :offline="offline" :session="session" />
+  <IndustryCenter v-if="admin && tab === 'industry'" :key="session.user + session.factoryCode" :offline="offline" :session="session"/>
   <LaunchDesk v-if="admin && tab === 'launch'" :key="session.user" :offline="offline" :session="session" @go="(k:string)=>emit('go',k)" @check="tab='readiness'"/>
   <Readiness
     v-if="admin && (tab === 'readiness' || tab === 'access')"

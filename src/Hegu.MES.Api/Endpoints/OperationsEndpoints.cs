@@ -6,6 +6,13 @@ internal static class OperationsEndpoints
 {
     public static void Map(RouteGroupBuilder api, WebApplication app, NpgsqlDataSource source, bool demo, ReadModels read, RequestWindow requests)
     {
+        var industries = new IndustryStore(source,demo);
+        api.MapGet("/industry",async (HttpContext c,int? before) =>
+            Results.Json(await industries.Read(Staff.Read(c.User),before??0,c.RequestAborted)))
+            .WithSummary("本厂行业模板、当前生产规则及配置历史").RequireAuthorization();
+        api.MapPost("/industry",async (HttpContext c,IndustryRequest input) =>
+            Results.Json(await industries.Change(Staff.Read(c.User),input,c.RequestAborted)))
+            .WithSummary("提交、复核或恢复本厂行业方案").RequireAuthorization();
         var launch = new LaunchAcceptance(source,demo);
         api.MapGet("/launch",async (HttpContext c,long? before) =>
             Results.Json(await launch.Run(Staff.Read(c.User),null,c.RequestAborted,before??0)))

@@ -106,7 +106,7 @@ if [[ "${GROUP_TEST:-0}" == 1 ]]; then
   node tests/business-pages.mjs
   node tests/mdm.mjs
   node tests/pda.mjs
-  if [[ "${BROWSER_TEST:-0}" == 1 ]]; then node web/extensions.mjs; node web/automation.mjs; node web/business-pages.mjs; node web/mdm.mjs; node web/group.mjs; node web/pda.mjs; fi
+  if [[ "${BROWSER_TEST:-0}" == 1 ]]; then node web/industry.mjs; node web/extensions.mjs; node web/automation.mjs; node web/business-pages.mjs; node web/mdm.mjs; node web/group.mjs; node web/pda.mjs; fi
   exit 0
 fi
 if [[ "${FINANCE_TEST:-0}" == 1 ]]; then

@@ -79,6 +79,7 @@ assert(localHealth.incidents.some(x => x.trace === deniedTrace && x.status === 4
 assert(!JSON.stringify(localHealth).includes('hidden-probe'));
 assert(!JSON.stringify((await east.api('operations')).performance).includes(deniedTrace));
 console.log('Factory isolation of administration traces verified');
+await (await import('./industry.mjs')).verifyIndustry(main, east, viewer);
 assert.equal((await east.api('session')).factoryCode, destination);
 assert.equal((await east.api('session')).factoryName, plant.name);
 const eastLayout={widgets:['metrics'],links:['orders']};

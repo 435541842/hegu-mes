@@ -95,6 +95,15 @@ if (phase === 'alert') {
   await station.api('terminal',{mode:'activate',code:activation})
   const peer=client(5921), inspector=client(5921)
   await peer.login()
+  const setting = {id:randomUUID(),factory:'MAIN',revision:0,action:'保存',note:'双机隔离验证',
+    profile:{code:'household',mode:'自主生产',unit:'桶',options:['包材相容性']}}
+  assert.deepEqual(await peer.api('industry',setting),{revision:1})
+  assert.deepEqual(await site.api('industry',setting),{revision:1})
+  await review.api('industry',{id:randomUUID(),factory:'MAIN',action:'发布',revision:1,note:'仅发布目标方案'})
+  const configured = await peer.api('industry')
+  assert.equal(configured.demo,false)
+  assert.equal(configured.board.published.profile.code,'household')
+  assert.equal(configured.production.code,'food')
   const account={login:'quality.71',password:randomUUID()+'!A1'}
   await site.api('accounts',{...account,fullName:'隔离试点质检',roleKey:'qc',enabled:true,note:'试运行质检'})
   await inspector.api('login',account)
@@ -616,6 +625,9 @@ if (phase === 'alert') {
     assert.equal(record.history[0].actor,'accept.40')
     assert.deepEqual(record.history.map(e=>e.action),['复核关闭','提交处理','信号恢复','认领','首次触发'])
     console.log(phase,'closed alert and full audit trail verified')
+    const config=await station.api('industry')
+    assert.deepEqual([config.board.published.revision,config.board.published.profile.code,config.production.code],[2,'household','food'])
+    console.log(phase,'industry configuration and production rules verified')
     const launch=await station.api('launch')
     assert(launch.history.length===20 && launch.more)
     assert.equal(launch.report.seq,launch.history[0].seq)

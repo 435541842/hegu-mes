@@ -1,12 +1,16 @@
 # 禾谷 MES
 
-[![MES CI](https://github.com/435541842/hegu-mes/actions/workflows/mes.yml/badge.svg?branch=main)](https://github.com/435541842/hegu-mes/actions/workflows/mes.yml)　**v7.5.0** · ASP.NET Core 10 · PostgreSQL 17 · Vue 3 · Android PDA
+[![MES CI](https://github.com/435541842/hegu-mes/actions/workflows/mes.yml/badge.svg?branch=main)](https://github.com/435541842/hegu-mes/actions/workflows/mes.yml)　**v7.6.0** · ASP.NET Core 10 · PostgreSQL 17 · Vue 3 · Android PDA
 
 禾谷 MES 是面向食品工厂的制造执行系统。以一批薯片为例，仓管员按批号发料，操作员扫码投料并报工，质检员按成品批次放行。发现某批原料异常时，可以沿实际投料记录查出受影响的半成品、成品和出货单。
 
 [本机启动](#本机启动) · [扫码演示](docs/本机演示.md) · [文档索引](docs/README.md) · [部署手册](docs/打包与首次发布.md) · [版本沿革](docs/版本沿革.md)
 
 ![禾谷 MES 生产总览，展示计划与实际产量、产线进度、工单状态及待处理事项。截图使用本机演示数据。](docs/images/production-overview.png)
+
+## v7.6 行业配置中心
+
+管理员在「产线配置 → 行业配置」选择食品、化妆品或日化模板，预览生产模式、计划单位、工序和检查项。方案须由另一名管理员复核，支持历史恢复和 Excel 导出。**当前生产执行仅支持食品**，发布目标方案不会切换现有生产规则。详见[行业配置手册](docs/行业配置中心.md)。
 
 ## 可以用它做什么
 

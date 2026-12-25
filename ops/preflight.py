@@ -15,7 +15,7 @@ TABLES.update(dict.fromkeys("allocations grants events inspections printjobs shi
 TABLES.update(lines="id", incoming_lots='lot collate "C"', wip_lots='batch collate "C"',
               ebr_versions='batch collate "C",version', erp_messages="seq", launch_history="seq",
               ops_alerts="id", ops_alert_events="alert,revision", rollout_incidents="alert,event",
-              rollout_notices="id")
+              rollout_notices="id", industry_profiles="rehearsal,revision")
 
 
 def capture(plant):
@@ -47,7 +47,7 @@ copy (select encode(sha256(convert_to(to_jsonb(t)::text,'UTF8')),'hex')
             proc.stdin.write(("\n".join(statements)+"\n").encode())
             proc.stdin.close()
             meta = json.loads(proc.stdout.readline())
-            if not meta["site"] or meta["schema"] != 55:
+            if not meta["site"] or meta["schema"] != 56:
                 raise ValueError("工厂标识或迁移版本不符")
             counts, digests = {}, {}
             table = None

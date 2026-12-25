@@ -91,6 +91,8 @@ with tempfile.TemporaryDirectory() as temporary:
                   schema=deploy.checksum(files["SCHEMA256"]), recoveryRows=1,
                   rolloutReview=dict(demo=True,cycles=3,closed=2,repeated=1,reopened=1,returned=1,
                       firstTwo=dict(broadcast=1,deliveries=6,missing=1),cursor=True,roleChecked=True),
+                  industry=dict(demo=True,factories=2,templates=3,revision=8,production="food",
+                      target="cosmetics",isolated=True,independent=True,restored=True,conflict=True,idempotent=True),
                   rolloutRisk=dict(demo=True,syntheticClock=True,backgroundScan=True,line=10,wave=1,oneCase=True,
                   first=[0,"admin"],escalation=[10,30],firstCycle=2,secondCycle=4,
                   independentReview=True,policyCancelled=True,loopback=True,unchangedScope=True),

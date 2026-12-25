@@ -15,7 +15,7 @@ import tempfile
 import time
 from urllib.parse import urlsplit
 
-VERSION = "7.5.0"
+VERSION = "7.6.0"
 SERVICES = ("mes.service", "mes-worker.service")
 APPROVER = Path("/etc/mes/release-approver.pem")
 RELEASE_STEPS = ("source dependencies web package pda ha postgres dotnet business concurrency observability "
@@ -34,7 +34,7 @@ def checksum(data):
 
 BUSINESS_TABLES = set(("materials products lots orders batches purchase_orders allocations grants events "
                        "inspections printjobs shipments lines incoming_lots wip_lots ebr_versions "
-                       "erp_messages launch_history ops_alerts ops_alert_events rollout_incidents rollout_notices").split())
+                       "erp_messages launch_history ops_alerts ops_alert_events rollout_incidents rollout_notices industry_profiles").split())
 
 
 def validate_report(report, digest, schema):
@@ -50,10 +50,13 @@ def validate_report(report, digest, schema):
     require(report.get("rolloutReview") == dict(demo=True,cycles=3,closed=2,repeated=1,reopened=1,returned=1,
                       firstTwo=dict(broadcast=1,deliveries=6,missing=1),cursor=True,roleChecked=True),
             "缺少灰度风险复盘及整改证据")
+    require(report.get("industry") == dict(demo=True,factories=2,templates=3,revision=8,production="food",
+                      target="cosmetics",isolated=True,independent=True,restored=True,conflict=True,idempotent=True),
+            "缺少行业方案隔离与复核证据")
     balances = report.get("reconciliation")
     require(isinstance(balances, dict) and balances.keys() == BUSINESS_TABLES
             and all(type(v) is int and v >= 0 for v in balances.values())
-            and all(balances[k] > 0 for k in ("events", "lots", "batches", "launch_history")),
+            and all(balances[k] > 0 for k in ("events", "lots", "batches", "launch_history", "industry_profiles")),
             "缺少完整的隔离恢复核账记录")
     require(report["version"] == VERSION and report["mode"] == "release" and report["status"] == "passed"
             and report["schema"] == checksum(schema) and report["recoveryRows"] > 0

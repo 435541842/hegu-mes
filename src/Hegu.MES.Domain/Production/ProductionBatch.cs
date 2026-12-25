@@ -65,7 +65,7 @@ public sealed class ProductionBatch(string code, string state, decimal output, d
     {
         if (State != "待放行") throw new Rule("只有已入库且待放行的批次可以放行");
         if (Labeled != output) throw new Rule("尚有外箱未核实贴标");
-        if (checks != 4) throw new Rule("清场、首袋喷码、巡检或终检缺项");
+        if (checks != IndustryCatalog.Production.Checks.Length) throw new Rule("清场、首袋喷码、巡检或终检缺项");
         if (sample <= 0) throw new Rule("请输入有效正整数 qty");
         State = "已放行";
         Raise(new BatchReleased(Id, output, sample));

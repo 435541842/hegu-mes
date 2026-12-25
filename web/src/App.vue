@@ -1221,7 +1221,7 @@ function exportCsv() {
     <WorkspaceNav ref="workspaceNav" :key="session.user" :menus="visibleNav" :page="page"
       :session="session" :onsite="onsite" :offline="offline" :managed="managed" :alerts="s.warnings?.total ?? alerts.length"
       :workflows="inbox.workflows || 0" v-model:mobile="mobile" v-model:narrow="narrow" v-model:density="density"
-      @go="go" @settings="adminTab='launch'" @toast="toast" />
+      @go="go" @settings="adminTab=$event" @toast="toast" />
     <IdentityCenter v-if="showIdentity" :session="session" :offline="offline" @close="showIdentity=false"/>
     <main>
       <header>
@@ -1888,7 +1888,7 @@ function exportCsv() {
           </section>
           <div
             class="search"
-            v-if="!['feed', 'reports', 'trace'].includes(page) && !(page==='config' && adminTab==='launch')"
+            v-if="!['feed', 'reports', 'trace'].includes(page) && !(page==='config' && ['launch','industry'].includes(adminTab))"
           >
             <Search :size="17" /><input
               v-model.trim="query"

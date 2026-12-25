@@ -23,7 +23,7 @@ public sealed record IntermediateOutput(string Material, string Unit, int UnitsP
         if (state != "待放行" || !balance.Frozen) throw new Rule("半成品未入库或已放行", 409);
         if (scanned != expected || balance.Lot != expected) throw new Rule("实物标签与该生产批次不一致");
         if (expired) throw new Rule("暂存半成品已过期，禁止放行");
-        if (checks != 3) throw new Rule("半成品清场、巡检或终检缺项");
+        if (checks != IndustryCatalog.Production.IntermediateChecks.Length) throw new Rule("半成品清场、巡检或终检缺项");
         if (balance.Issues.Length != 0 || balance.Received != expectedQty || balance.Warehouse != expectedQty)
             throw new Rule("半成品数量与报工不符或有未核清差异");
     }

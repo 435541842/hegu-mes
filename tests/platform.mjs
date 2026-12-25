@@ -39,6 +39,7 @@ assert.equal((await docs('/docs/')).status, 401)
 assert.equal((await docs('/docs/scalar.js')).status, 401)
 assert.equal((await send('operations', undefined, 401)).code, 'UNAUTHENTICATED')
 assert.equal((await send('unknown', undefined, 404)).code, 'NOT_FOUND')
+await send('industry', undefined, 401)
 await send('lot-ledger?lot=L-RM01', undefined, 401)
 await send('session', {}, 405)
 await send('login', {}, 403, { 'X-Mes': '' })
@@ -51,6 +52,7 @@ assert.equal((await send('session')).apiDocs, false)
 assert.deepEqual((await send('lot-ledger?lot=L-RM01')).balance.issues, [])
 await send('lot-ledger?lot=missing', undefined, 404)
 await send('lot-ledger?lot=L-RM01&size=101', undefined, 422)
+await send('industry', undefined, 403)
 await send('operations', undefined, 403)
 assert.equal(await send('logout', {}), null)
 assert.equal(
@@ -59,12 +61,16 @@ assert.equal(
   'admin',
 )
 assert.equal((await send('session')).apiDocs, true)
+const industry = await send('industry')
+assert.deepEqual(industry.templates.map(t=>t.code), ['food','cosmetics','household'])
+assert.equal(industry.production.code,'food')
+assert.equal(industry.board.published,null)
 assert.ok((await send('state')).minutes > 0)
 assert.ok(Array.isArray(await send('access-log')))
 assert.ok(Array.isArray(await send('transfers')))
 assert.deepEqual(
   (await send('operations')).migrations.map((m) => m.version),
-  Array.from({length:55},(_,i)=>55-i),
+  Array.from({length:56},(_,i)=>56-i),
 )
 const metrics = (await send('operations')).performance
 assert.equal(metrics.trend.length, 10)
@@ -102,12 +108,12 @@ await send('photos/' + secret, undefined, 404)
 const spec = await docs('/openapi/v1.json')
 assert.equal(spec.status, 200, spec.ok ? '' : await spec.text())
 const { paths, components, info } = await spec.json()
-assert.equal(info.version, '7.5.0')
+assert.equal(info.version, '7.6.0')
 const previousRoutes = readFileSync(new URL('./fixtures/6.1.0-routes.txt', import.meta.url), 'utf8').trim().split(/\r?\n/)
 const actualRoutes = Object.entries(paths).flatMap(([path, methods]) =>
   Object.keys(methods).map(method => method.toUpperCase() + ' ' + path))
 assert.equal(previousRoutes.length, 225)
-assert.deepEqual(actualRoutes.sort(), [...previousRoutes, 'GET /api/v1/identity', 'POST /api/v1/identity', 'GET /api/v1/operations/rollout-review'].sort())
+assert.deepEqual(actualRoutes.sort(), [...previousRoutes, 'GET /api/v1/identity', 'POST /api/v1/identity', 'GET /api/v1/operations/rollout-review', 'GET /api/v1/industry', 'POST /api/v1/industry'].sort())
 assert.ok(components.schemas.FeedRequest?.properties.lot)
 assert.ok(components.schemas.CountRequest?.properties.revision)
 assert.ok(components.schemas.LotLedger?.properties.balance)

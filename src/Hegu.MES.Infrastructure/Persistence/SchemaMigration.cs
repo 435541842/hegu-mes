@@ -93,7 +93,8 @@ static class SchemaMigration
         ("Hegu.MES.Migrations.0052_concurrency.sql", "6.4 并发投料、增量刷新与流水分页"),
         ("Hegu.MES.Migrations.0053_observability.sql", "6.6 运维监控与任务链路追踪"),
         ("Hegu.MES.Migrations.0054_identity.sql", "6.8 身份认证与会话安全"),
-        ("Hegu.MES.Migrations.0055_rollout_risk.sql", "7.4 灰度投产风险监控与升级处置")
+        ("Hegu.MES.Migrations.0055_rollout_risk.sql", "7.4 灰度投产风险监控与升级处置"),
+        ("Hegu.MES.Migrations.0056_industry_profiles.sql", "7.6 工厂行业配置与版本复核")
     ];
 
     internal static async Task Upgrade(Db db)

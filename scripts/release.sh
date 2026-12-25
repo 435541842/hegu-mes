@@ -2,7 +2,7 @@
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
 mkdir -p "$ROOT/.local"
-bundle=$(mktemp -d "$ROOT/.local/mes-7.5.0-XXXXXX")
+bundle=$(mktemp -d "$ROOT/.local/mes-7.6.0-XXXXXX")
 npm --prefix web run build
 dotnet publish -m:1 src/Hegu.MES.Api/Hegu.MES.Api.csproj --no-restore --disable-build-servers -c Release -p:UseAppHost=false -p:DebugType=None -o "$bundle"
 dotnet publish src/Hegu.MES.Worker/Hegu.MES.Worker.csproj -m:1 --no-restore --disable-build-servers -c Release -p:UseAppHost=false -p:DebugType=None -o "$bundle/worker"
@@ -12,8 +12,8 @@ test -s "$bundle/BitMiracle.LibJpeg.NET.dll"
 test -s "$bundle/Hegu.MES.Domain.dll"
 test -s "$bundle/Hegu.MES.Application.dll"
 test -s "$bundle/Hegu.MES.Infrastructure.dll"
-grep -Fq '"Hegu.MES.Worker/7.5.0"' "$bundle/worker/Hegu.MES.Worker.deps.json"
-grep -Fq '"Hegu.MES.Api/7.5.0"' "$bundle/Hegu.MES.Api.deps.json"
+grep -Fq '"Hegu.MES.Worker/7.6.0"' "$bundle/worker/Hegu.MES.Worker.deps.json"
+grep -Fq '"Hegu.MES.Api/7.6.0"' "$bundle/Hegu.MES.Api.deps.json"
 for assembly in Otp.NET Microsoft.AspNetCore.Authentication.OpenIdConnect Microsoft.Bcl.Cryptography FluentValidation Microsoft.AspNetCore.OpenApi Scalar.AspNetCore Serilog.Sinks.Console; do
   test -s "$bundle/$assembly.dll"
 done

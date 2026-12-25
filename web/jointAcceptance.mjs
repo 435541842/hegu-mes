@@ -155,7 +155,7 @@ values(gen_random_uuid(),'B-2',1,1,'待质审','leader','试点','A'),
 (gen_random_uuid(),'B-3',1,2,'待终审','qc','试点','E'),
 (gen_random_uuid(),'B-3',1,3,'已归档','admin','试点','F');
 insert into ops_alerts(rehearsal,code,title,severity,release,state,active,detail)
-values(false,'trial60','运维隔离演练','严重','7.5.0','待认领',true,'正式环境隔离');
+values(false,'trial60','运维隔离演练','严重','7.6.0','待认领',true,'正式环境隔离');
 `);
 const risky = await read();
 for (const k of [

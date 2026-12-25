@@ -52,6 +52,8 @@ class Gates(unittest.TestCase):
                       artifacts={ci.PREFIX+'.tar.gz':'abc'}, recoveryRows=1,
                   rolloutReview=dict(demo=True,cycles=3,closed=2,repeated=1,reopened=1,returned=1,
                       firstTwo=dict(broadcast=1,deliveries=6,missing=1),cursor=True,roleChecked=True),
+                  industry=dict(demo=True,factories=2,templates=3,revision=8,production="food",
+                      target="cosmetics",isolated=True,independent=True,restored=True,conflict=True,idempotent=True),
                   rolloutRisk=dict(demo=True,syntheticClock=True,backgroundScan=True,line=10,wave=1,oneCase=True,
                   first=[0,"admin"],escalation=[10,30],firstCycle=2,secondCycle=4,
                   independentReview=True,policyCancelled=True,loopback=True,unchangedScope=True),
@@ -63,7 +65,7 @@ class Gates(unittest.TestCase):
                       steps=[dict(name=n,status='passed') for n in deploy.RELEASE_STEPS],
                       scan=ci.performance(sample()))
         deploy.validate_report(report,'abc',b'x')
-        for mutation in [dict(rolloutReview={}),dict(rolloutRisk={}),dict(rollout={}),dict(expansion={}),dict(pilot={}),dict(reconciliation={}),dict(reconciliation=dict.fromkeys(deploy.BUSINESS_TABLES,0)),
+        for mutation in [dict(industry={}),dict(rolloutReview={}),dict(rolloutRisk={}),dict(rollout={}),dict(expansion={}),dict(pilot={}),dict(reconciliation={}),dict(reconciliation=dict.fromkeys(deploy.BUSINESS_TABLES,0)),
                          dict(mode='check'),dict(schema='bad'),dict(status='failed'),
                          dict(steps=report['steps'][:-1]),dict(steps=list(reversed(report['steps'])))]:
             with self.assertRaises(SystemExit):
