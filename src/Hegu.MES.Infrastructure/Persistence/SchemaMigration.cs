@@ -98,7 +98,8 @@ static class SchemaMigration
         ("Hegu.MES.Migrations.0057_weighing.sql", "7.7 物料计量与称量凭据"),
         ("Hegu.MES.Migrations.0058_process_routes.sql", "7.8 动态工艺路线与生产参数"),
         ("Hegu.MES.Migrations.0059_industry_quality.sql", "7.9 行业质量标准与专项质检"),
-        ("Hegu.MES.Migrations.0060_industry_production.sql", "8.0 行业生产与双阶段放行")
+        ("Hegu.MES.Migrations.0060_industry_production.sql", "8.0 行业生产与双阶段放行"),
+        ("Hegu.MES.Migrations.0061_bulk_stock.sql", "8.1 料体库存与半成品精细化管理")
     ];
 
     internal static async Task Upgrade(Db db)

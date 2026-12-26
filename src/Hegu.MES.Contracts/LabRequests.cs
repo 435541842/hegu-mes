@@ -13,4 +13,4 @@ public sealed record LabPointInput(string Category,string Name,string Method,str
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record LabSampleRequest(Guid Id,string Factory,string Code,int Revision,string Action,string Note,
     Guid? Publication=null,int Line=0,string Lot="",string Location="",string Quantity="",string Unit="",
-    int Point=0,string Value="",string Evidence="",string Batch="");
+    int Point=0,string Value="",string Evidence="",string Batch="",bool Retest=false);

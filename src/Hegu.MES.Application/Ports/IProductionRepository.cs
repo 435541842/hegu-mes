@@ -3,7 +3,7 @@ namespace Hegu.MES.Application;
 using System.Text.Json.Nodes;
 public interface IProductionRepository : Modules.Production.IReportRepository
 {
-    Task<IndustryProgress?> CheckRoute(string batch,string action,bool replay);
+    Task<IndustryProgress?> CheckRoute(string batch,string action,bool replay,string lot,decimal amount);
     Task BindInstructions(string batch);
     Task CheckInstructions(string batch,string device,string action,Staff staff);
     Task RequireRunningLine(string wo);

@@ -26,13 +26,39 @@ static class ProcessGate
             new{batch,publication=Guid.Parse(live.Str("operation"))});
     }
 
-    public static async Task<IndustryProgress?> Check(Db db,string batch,string action,bool replay)
+    public static async Task<IndustryProgress?> Check(Db db,string batch,string action,bool replay,string lot,decimal amount)
     {
-        var row=await db.Get("select c.position,c.state,c.stage->>'mode' mode,i.vessel,i.first_ok,i.bulk_phase,i.final_phase,i.industry from process_current c left join industry_current i on i.batch=c.batch where c.batch=@batch",new{batch});
-        new ProcessProgress(row.Int("position"),row.Str("state")).Guard(action,row.Str("mode"),replay);
+        var stock=await BulkGate.Read(db,batch);
+        var row=await db.Get("select c.position,case when c.stage->>'name'='灌装' then c.position else -1 end fill_step,c.state,c.stage->>'mode' mode,i.vessel,i.first_ok,i.bulk_phase,i.final_phase,i.industry from process_current c left join industry_current i on i.batch=c.batch where c.batch=@batch",new{batch});
+        var inherited=stock!=null && stock.Str("source")!=batch;
+        var packaging=row.Str("industry")=="cosmetics" && row.Str("state")=="待开始" && row.Num("position")==row.Num("fill_step");
+        if((packaging || inherited) && action is "feed" or "issue" or "correct" or "remainder" or "undoFeed" or "reconcile")
+        {
+            if(!packaging || action is "undoFeed" or "reconcile" || !await db.Exists("""
+                 select 1 from lots l join materials m on l.material=m.code where l.code=@lot and m.kind='包材'
+                 """,new{lot}))throw new Rule("灌装前仅可投放或按批号调整包材",409);
+        }
+        if(stock!=null)
+        {
+            var balance=BulkGate.Balance(stock);
+            if(action is "report" or "adjustReport")
+            {
+                if(row.Str("state")=="已完成")throw new Rule("料体已核清，禁止调整已完成工序的报工",409);
+                if(action=="report")balance.Report(amount,stock.Num("case_kg"));
+                else balance.RequireUsable();
+                await BulkGate.Inputs(db,stock.Str("source"));
+            }
+            if(action is "ship" or "release" or "stock" or "wmsPick" or "wmsTask" or "close" or "split")
+            {
+                if(!balance.Passed || balance.Remaining!=0)throw new Rule("来源料体异常或本批仍有余量",409);
+                await BulkGate.Inputs(db,stock.Str("source"));
+            }
+        }
+        if(!packaging || action is not ("feed" or "correct"))
+            new ProcessProgress(row.Int("position"),row.Str("state")).Guard(action,row.Str("mode"),replay);
         if(row["industry"]==null)return null;
         var progress=IndustryGate.Progress(row);
-        progress.Guard(action,row.Str("mode")=="投料" && row.Str("state") is not ("待开始" or "已完成"));
+        progress.Guard(action,packaging || row.Str("mode")=="投料" && row.Str("state") is not ("待开始" or "已完成"));
         return progress;
     }
 }

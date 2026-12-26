@@ -174,6 +174,7 @@ if (phase === 'alert') {
   const outside=client(5912)
   await outside.login()
   await outside.api('lab/samples',{id:randomUUID(),factory:'MAIN',code:'LAB-HA-01',revision:4,action:'处置',note:'远程质检禁止'},403)
+  await outside.api('process/bulk',{id:randomUUID(),factory:'MAIN',source:batch,revision:0,action:'入库',minutes:10,note:'禁止远程入库'},403)
   await outside.api('process/clearance',{id:randomUUID(),factory:'MAIN',action:'清场',batch,revision:0,
     photo,device:'D01',terminal:outside.terminal,note:'禁止远程清场',vessel:'T-80',units:1},403)
   await outside.api('process/steps',{id:randomUUID(),factory:'MAIN',action:'开始',batch,revision:0,

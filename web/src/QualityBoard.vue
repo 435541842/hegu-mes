@@ -23,7 +23,8 @@ const cards = computed(() =>
   props.batches
     .map((b) => {
       const intermediate = !!b.rules?.wipMaterial;
-      const stages = b.industry ? ['清场', '料体验收', '灌装首件', '成品终审'] : intermediate
+      const stages = b.state==='料体完工' ? ['清场', '料体验收']
+        : b.industry ? ['清场', '料体验收', '灌装首件', '成品终审'] : intermediate
         ? kinds.filter((k) => k !== '首袋喷码')
         : kinds;
       const checks = props.checks.filter((c) => c.batch === b.code);
@@ -142,7 +143,7 @@ const shown = computed(
         </div>
         <p v-if="b.industry" :class="{ dangertext: [b.industry.bulkPhase,b.industry.finalPhase].some(s=>['隔离','已拒绝'].includes(s)) }">
           {{ b.industry.code==='cosmetics'?'化妆品':'日化' }} · {{ b.industry.bulk }}
-          · 料体 {{ b.industry.bulkPhase || '未送检' }} · 成品 {{ b.industry.finalPhase || '未送检' }}
+          · 料体 {{ b.industry.bulkPhase || '未送检' }} <span v-if="b.state!=='料体完工'">· 成品 {{ b.industry.finalPhase || '未送检' }}</span>
         </p>
         <div class="q-stages">
           <span

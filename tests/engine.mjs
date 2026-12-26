@@ -6,12 +6,13 @@ const base = process.env.BASE;
 assert.equal(base, "http://127.0.0.1:5281");
 let cookie = "",
   checks = 0;
-async function api(path, body, expected = 200, token = "") {
+async function api(path, body, expected = 200, token = "", since = "") {
   const res = await fetch(base + "/api/v1/" + path, {
     method: body ? "POST" : "GET",
     headers: {
       "Content-Type": "application/json",
       "X-Mes": "1",
+      ...(since ? {"X-Mes-Since":since} : {}),
       ...(token ? { Authorization: "Bearer " + token } : { cookie }),
     },
     body: JSON.stringify(body),
@@ -122,12 +123,14 @@ await act("material", {
   kg: 0.5,
   unit: "份",
 });
+const packaged = process.env.BULK_STOCK_TEST==="1";
+if(packaged) await act("material", {code:"PK81",name:"灌装瓶",kind:"包材",unit:"个",days:90});
 await act("product", {
   code: product,
   name: "行业演练",
   mode: "手动",
-  bom: material,
-  rates: "2",
+  bom: packaged?"M80,PK81":material,
+  rates: packaged?"2,1":"2",
 });
 await activate("提交", 0, { industry }, 409);
 await route("提交", 0, design);
@@ -263,6 +266,11 @@ async function inspect(stage, code) {
   await sample(code, "终审通过", 3);
 }
 await inspect("半成品", "BULK80");
+if (process.env.BULK_STOCK_TEST==="1") {
+  const {bulkScenario}=await import("./bulkStock.mjs");
+  await bulkScenario({api,act,batch,info,note,product,design,route,activate,login,read,run,step,sample,lot,photo,household});
+  console.log("料体库存与跨线灌装通过",checks,"次请求");
+} else {
 await step("开始", 12);
 await step("记录", 13, { values: ["15"] });
 await act("report", { batch, qty: 4 }, 409);
@@ -304,3 +312,4 @@ const food = await act("start", { wo: second.wo });
 assert.equal((await read(food.batch)).industry, null);
 await act("ship", ship, 409);
 console.log("v8.0 行业生产与出货门禁通过", checks, "项请求");
+}

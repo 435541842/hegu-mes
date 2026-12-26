@@ -15,10 +15,10 @@ import tempfile
 import time
 from urllib.parse import urlsplit
 
-VERSION = "8.0.0"
+VERSION = "8.1.0"
 SERVICES = ("mes.service", "mes-worker.service")
 APPROVER = Path("/etc/mes/release-approver.pem")
-RELEASE_STEPS = ("source dependencies web package pda ha postgres dotnet weighing process lab engine business concurrency observability "
+RELEASE_STEPS = ("source dependencies web package pda ha postgres dotnet weighing process lab engine bulk-stock business concurrency observability "
                  "identity notifications alerts lifecycle freeze line-cases production-board andon eam sop ebr "
                  "pilot workspace-load stop-db").split()
 
@@ -34,7 +34,7 @@ def checksum(data):
 
 BUSINESS_TABLES = set(("materials products lots orders batches purchase_orders allocations grants events "
                        "inspections printjobs shipments lines incoming_lots wip_lots ebr_versions "
-                       "erp_messages launch_history ops_alerts ops_alert_events rollout_incidents rollout_notices industry_profiles measure_policies weighings process_versions process_bindings process_records lab_standards lab_samples lab_events industry_versions industry_batches industry_logs").split())
+                       "erp_messages launch_history ops_alerts ops_alert_events rollout_incidents rollout_notices industry_profiles measure_policies weighings process_versions process_bindings process_records lab_standards lab_samples lab_events industry_versions industry_batches industry_logs bulk_lots bulk_uses bulk_moves").split())
 
 
 def validate_report(report, digest, schema):

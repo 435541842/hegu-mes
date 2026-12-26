@@ -130,7 +130,7 @@ public sealed partial class TransactionTests
         await SchemaMigration.Upgrade(db);
         Assert.Equal(history, await db.Scalar("select json_agg(m order by version) from schema_migrations m"));
         Assert.Equal("legacy", await db.Scalar("select name from lines where id=71"));
-        Assert.Equal("60", await db.Scalar("select count(*) from schema_migrations"));
+        Assert.Equal("61", await db.Scalar("select count(*) from schema_migrations"));
         foreach (var sabotage in new[] {
             "update schema_migrations set checksum='changed' where version=1",
             "delete from schema_migrations where version=1",

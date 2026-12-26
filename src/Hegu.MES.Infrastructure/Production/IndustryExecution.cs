@@ -90,13 +90,13 @@ sealed partial class ProcessDesk
             var parts=row["plan"]!["parts"]!.Deserialize<FormulaPart[]>(JsonSerializerOptions.Web)!;
             var doses=IndustryProduction.Scale(parts,r.Units);
             targets=JsonSerializer.Serialize(new {r.Units,doses,kg=doses.Sum(x=>x.MassKg)},JsonSerializerOptions.Web);
-            await db.Exec("select pg_advisory_xact_lock(hashtextextended(@vessel,8000))",new {vessel});
-            if(await db.Exists("""
-                  select 1 from industry_logs c join batches b on c.batch=b.code
-                  where c.vessel=@vessel and b.state='生产中'
-                  """,new {vessel}))throw new Rule("容器已有在产料体",409);
+            await BulkGate.Vessel(db,vessel,r.Batch);
         }
-        else IndustryGate.Progress(row).RequireBulk();
+        else
+        {
+            IndustryGate.Progress(row).RequireBulk();
+            if(await BulkGate.Read(db,r.Batch) is {} stock)BulkGate.Balance(stock).RequireUsable();
+        }
         scope.Check(line);
         await db.Exec("""
             insert into industry_logs(operation,batch,action,vessel,targets,photo,evidence,actor,note,signature)

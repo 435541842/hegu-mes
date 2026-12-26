@@ -41,8 +41,10 @@ public partial class Boundaries
         var measurement=Read("tests/fixtures/7.7.0-SCHEMA256").Split('\n',StringSplitOptions.RemoveEmptyEntries);
         var routes=Read("tests/fixtures/7.8.0-SCHEMA256").Split('\n',StringSplitOptions.RemoveEmptyEntries);
         var lab=Read("tests/fixtures/7.9.0-SCHEMA256").Split('\n',StringSplitOptions.RemoveEmptyEntries);
-        var latest=Read("tests/fixtures/8.0.0-SCHEMA256").Split('\n',StringSplitOptions.RemoveEmptyEntries);
-        Assert.Equal(60,latest.Length);
+        var engine=Read("tests/fixtures/8.0.0-SCHEMA256").Split('\n',StringSplitOptions.RemoveEmptyEntries);
+        var latest=Read("tests/fixtures/8.1.0-SCHEMA256").Split('\n',StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal(61,latest.Length);
+        Assert.Equal(engine,latest.Take(60));
         Assert.Equal(lab,latest.Take(59));
         Assert.Equal(routes,latest.Take(58));
         Assert.Equal(measurement,latest.Take(57));

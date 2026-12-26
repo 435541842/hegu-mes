@@ -11,7 +11,7 @@ for (const [roleKey, expected] of Object.entries(menus)) {
     const session = ref({ roleKey, onsite: true });
     const access = useWorkspaceAccess({ session, s: ref({}) });
     const allowed = [...expected];
-    if (['admin', 'qc', 'leader', 'operator', 'viewer', 'worker', 'data'].includes(roleKey))
+    if (['admin', 'qc', 'leader', 'operator', 'viewer', 'worker', 'data', 'warehouse'].includes(roleKey))
       allowed.splice(allowed.indexOf('sop'), 0, 'process');
     assert.deepEqual(access.visibleNav.value.map(n => n.k), allowed);
     session.value.onsite = false;

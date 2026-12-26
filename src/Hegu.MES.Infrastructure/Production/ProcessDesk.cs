@@ -7,7 +7,7 @@ using System.Security.Cryptography;
 
 sealed partial class ProcessDesk(NpgsqlDataSource source,bool demo)
 {
-    sealed record Scope(int[]? Lines,bool Edit,bool Publish,bool Run,bool Review,DateTimeOffset? Until)
+    sealed record Scope(int[]? Lines,bool Edit,bool Publish,bool Run,bool Review,bool Stock,bool Approve,DateTimeOffset? Until)
     {
         public void Check(int line)
         {
@@ -38,7 +38,7 @@ sealed partial class ProcessDesk(NpgsqlDataSource source,bool demo)
         }
         var review=Can("processReview") && (staff.Role!="leader" || (staff.IsDemo
             ? await db.Exists("select 1 from settings where supervisor_enabled for share") : staff.Emergency));
-        return new(profile?.Lines,Can("processEdit"),Can("processPublish"),Can("processRun"),review,until);
+        return new(profile?.Lines,Can("processEdit"),Can("processPublish"),Can("processRun"),review,Can("bulkStock"),Can("bulkApprove"),until);
     }
 
     public async Task<JsonObject> Read(Staff staff,int line,string product,string batch,string q,int before,CancellationToken ct)
@@ -101,9 +101,11 @@ sealed partial class ProcessDesk(NpgsqlDataSource source,bool demo)
         {
             var current=await db.One("""
                 with candidates as (
-                  select @batch::text batch union select batch from industry_batches where bulk=@batch
+                  select @batch::text batch
+                  union select source from bulk_moves where vessel=upper(@batch) or destination=upper(@batch)
+                  union select batch from industry_batches where bulk=@batch
                   union select batch from industry_logs where vessel=upper(@batch)
-                  union select l.batch from industry_logs l join lab_samples s on s.operation=l.sample
+                  union select l.batch from lab_bindings l join lab_samples s on s.operation=l.sample
                      where s.rehearsal=@demo and s.code=@batch
                 )
                 select c.*,b.state status,
@@ -120,7 +122,10 @@ sealed partial class ProcessDesk(NpgsqlDataSource source,bool demo)
                 batch=current.Str("batch");
                 args=args with {batch=batch};
                 current["industry"]=await db.One("""
-                    select i.*,(select json_agg(t) from (
+                    select i.*,(select json_build_object('source',l.source,'issued',l.issued,'remaining',l.remaining,
+                         'used',l.used,'deadline',w.deadline,'expired',w.deadline<=clock_timestamp())
+                       from bulk_lines l join bulk_windows w using(source) where l.batch=i.batch) managed,
+                       (select json_agg(t) from (
                        select action,actor,note,evidence,created from industry_logs where batch=@batch order by created) t) logs,
                        (select jsonb_object_agg(material,net) from batch_usage where batch=@batch) actual
                     from industry_current i where batch=@batch and rehearsal=@demo

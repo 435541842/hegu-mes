@@ -230,6 +230,8 @@ public static class AccessPolicy
         new("ebrExport","导出归档批记录","ebr",["leader","qc"]),
         new("processEdit","编制工艺路线","process",["data","leader","qc"]),
         new("processPublish","审批工艺路线","process",["leader","qc"]),
+        new("bulkStock","料体库存收发与报损申请","process",["warehouse","leader"]),
+        new("bulkApprove","料体报损与延期审批","process",["leader","qc"]),
         new("processRun","执行工序和记录参数","process",Production),
         new("processReview","工艺异常复核","process",Lead,true),
         new("sopEdit","编制作业指导书","sop",["data","leader","qc"]),

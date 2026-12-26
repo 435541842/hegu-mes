@@ -10,7 +10,7 @@ public static class WorkspaceMenu
                 r.Menus.Contains(key) && (r.Until == null || r.Until > now)) == true;
         return key switch
         {
-            "process" => role is "admin" or "leader" or "worker" or "operator" or "qc" or "viewer" or "data",
+            "process" => role is "warehouse" or "admin" or "leader" or "worker" or "operator" or "qc" or "viewer" or "data",
             "ebr" => role is "admin" or "leader" or "qc" or "viewer" or "worker" or "operator",
             "sop" or "andon" or "extensions" or "home" or "pda" or "orders" or "feed" or "reports" or "stock" or "ship" or "qc" or "print"
                 or "trace" or "base" or "logs" or "config" => true,

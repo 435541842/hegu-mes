@@ -45,12 +45,12 @@ await api('accounts', {
 const initial = await read();
 assert(initial.demo && !initial.ready && !initial.signed);
 assert.equal(initial.items.length, 15);
-assert.equal(initial.facts.migration, 60);
+assert.equal(initial.facts.migration, 61);
 assert(initial.facts.worker);
 assert.deepEqual(initial.blockers, []);
 assert.equal(Object.keys(initial.facts.refs).length, 17);
 assert(initial.admins.includes(admin2.login));
-assert.equal(initial.release, '8.0.0');
+assert.equal(initial.release, '8.1.0');
 const write = (revision, data, status = 200) =>
   api(path, { id: randomUUID(), revision, ...data }, status);
 await write(0, sign, 409);

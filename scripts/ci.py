@@ -74,7 +74,7 @@ def test_counts(folder):
         suites = {item.attrib['storage'].split('/')[-1] for item in run.findall('.//{*}UnitTest')}
         insist(len(suites) == 1, '无法识别测试程序集')
         result[suites.pop().lower()] = int(stats['passed'])
-    for key, minimum in [('domain.tests', 427), ('application.tests', 29), ('integrationtests', 47), ('architecturetests', 19)]:
+    for key, minimum in [('domain.tests', 434), ('application.tests', 29), ('integrationtests', 47), ('architecturetests', 19)]:
         insist(result.get('hegu.mes.' + key + '.dll', 0)
                >= minimum, '回归集缺失或缩小 ' + key)
     return result
@@ -195,7 +195,7 @@ class Pipeline:
         archive, = (self.src/'.local').glob('mes-*.tar.gz')
         self.bundle = Path(str(archive)[:-7])
         schema = self.bundle/'SCHEMA256'
-        insist(schema.read_bytes() == (self.src/'tests/fixtures/8.0.0-SCHEMA256').read_bytes(),
+        insist(schema.read_bytes() == (self.src/'tests/fixtures/8.1.0-SCHEMA256').read_bytes(),
                '已发布迁移清单不一致')
         self.report['schema'] = digest(schema)
         self.run('python3','tests/deploy.py',str(archive))
@@ -229,7 +229,7 @@ class Pipeline:
                '恢复校验失败')
         self.report['recoveryRows'] = len(expected.splitlines())
         manifest = json.loads((lab/'baseline.json').read_bytes())
-        insist(manifest['schema'] == 60 and len(manifest['tables']) == 34 and manifest['tables']['industry_profiles']['rows']==2
+        insist(manifest['schema'] == 61 and len(manifest['tables']) == 37 and manifest['tables']['industry_profiles']['rows']==2
                and manifest['tables']['measure_policies']['rows']==1 and manifest['tables']['weighings']['rows']==3
                and manifest['tables']['process_versions']['rows']==2 and manifest['tables']['process_bindings']['rows']==1
                and manifest['tables']['process_records']['rows']==3
@@ -278,6 +278,8 @@ class Pipeline:
                 LAB_TEST='1', BROWSER_TEST=str(int(release))))
             self.step('engine',lambda: self.run('bash','scripts/test.sh', CORE_ONLY='1',
                 ENGINE_TEST='1', BROWSER_TEST=str(int(release))))
+            self.step('bulk-stock',lambda: self.run('bash','scripts/test.sh', CORE_ONLY='1',
+                BULK_STOCK_TEST='1', BROWSER_TEST=str(int(release))))
             self.step('business' if release else 'core', lambda: self.run(
                 'bash','scripts/test.sh', CORE_ONLY=str(int(not release)),
                 BROWSER_TEST=str(int(release)), timeout=3000))

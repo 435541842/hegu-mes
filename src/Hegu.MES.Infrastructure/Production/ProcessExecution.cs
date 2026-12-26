@@ -107,6 +107,8 @@ sealed partial class ProcessDesk
             await production.RequireRunningLine(batch.Str("wo"));
             await new QualityManagement(db).Gate("feed",r.Batch,"","");
             await new Quality(db,r.Batch).CheckStep("feed");
+            await BulkGate.Step(db,r.Batch,r.Action,route.Steps.Take(step).Any(s=>s.Name=="灌装"),
+                r.Action=="完成" && step==route.Steps.Length);
             await IndustryGate.Step(db,r.Batch,stage,r.Action,!route.Steps.Skip(step).Any(s=>s.Feed),
                 route.Steps.Take(step).Any(s=>s.Name=="灌装"));
         }
@@ -123,7 +125,8 @@ sealed partial class ProcessDesk
         if(r.Action=="完成")
         {
             var remaining=route.Steps.Skip(step);
-            if(stage.Feed && !remaining.Any(s=>s.Feed) && await production.MissingIngredient(r.Batch))
+            if(stage.Feed && !remaining.Any(s=>s.Feed) && await production.MissingIngredient(r.Batch)
+                && !await db.Exists("select 1 from industry_current where batch=@batch and industry='cosmetics' and not bulk_missing_raw(@batch)",new{r.Batch}))
                 throw new Rule("离开最后投料工序前请补齐必需物料",409);
             if(stage.Report && !remaining.Any(s=>s.Report) && (batch.Num("qty")<=0 || await production.AwaitingConfirmation(r.Batch)))
                 throw new Rule("离开最后报工工序前请完成报工及确认",409);

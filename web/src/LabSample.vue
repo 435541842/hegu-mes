@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { date, type Row } from './api';
 const props = defineProps<{
   data: Row;
@@ -32,9 +32,16 @@ const due = (day: number) => Date.parse(c.value.created) + day * 86400000;
 const reached = (day: number) => due(day) <= Date.parse(props.data.stamp);
 const reading = (n: number) =>
   c.value.progress.readings.find((x: Row) => x.point === n);
+const sourceKey=ref('');
+watch(()=>props.data.ready,rows=>{
+  if(sourceKey.value && !rows?.some((x:Row)=>x.batch+'-'+x.stage===sourceKey.value)){
+    sourceKey.value=''
+    bind()
+  }
+})
 function bind() {
-  const r = props.data.ready.find((x:Row)=>x.batch===form.value.batch);
-  Object.assign(form.value,{line:r?.line || 0,lot:r?.lot || '',publication:r?.publication || ''});
+  const r = props.data.ready?.find((x:Row)=>x.batch+'-'+x.stage===sourceKey.value);
+  Object.assign(form.value,{batch:r?.batch || "",retest:r?.retest===true,line:r?.line || 0,lot:r?.lot || '',publication:r?.publication || ''});
 }
 function send(action: string) {
   const body: Row = {
@@ -59,9 +66,9 @@ function choose(n: number) {
 </script>
 <template>
   <fieldset v-if="!c" :disabled="busy || !onsite || !rights.inspect">
-    <label>检验来源<select v-model="form.batch" @change="bind">
+    <label>检验来源<select v-model="sourceKey" @change="bind">
       <option value="">独立模拟样品</option>
-      <option v-for="s in data.ready" :key="s.batch" :value="s.batch">{{ s.line }} 号线 · {{ s.product }} · {{ s.stage }} · {{ s.lot }} · V{{ s.version }}</option>
+      <option v-for="s in data.ready" :key="s.batch+s.stage" :value="s.batch+'-'+s.stage">{{ s.line }} 号线 · {{ s.product }} · {{ s.stage }} · {{ s.lot }} · V{{ s.version }}</option>
     </select></label>
     <p v-if="form.batch">生产样品 · {{ form.lot }}，按开批时锁定的标准检验</p>
     <label v-else
@@ -116,7 +123,7 @@ function choose(n: number) {
   </fieldset>
   <div v-else class="sheet">
     <div class="row79">
-      <h3>{{ c.code }} · {{ names[c.industry] }} · {{ c.stage }}</h3>
+      <h3>{{ c.code }} · {{ names[c.industry] }} · {{ c.retest ? '料体到期复检' : c.stage }}</h3>
       <b :class="['badge', { bad: c.phase === '隔离' }]">{{
         c.disposed ? '已处置' : c.phase
       }}</b>

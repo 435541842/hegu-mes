@@ -58,7 +58,7 @@ sealed partial class LabDesk
         var result=await db.Get("""
             select (select site from group_identity) factory,now() stamp,
               coalesce((select json_agg(t) from (
-                select i.*,v.version from industry_ready i join lab_standards v on v.operation=i.publication
+                select i.*,v.version from bulk_ready i join lab_standards v on v.operation=i.publication
                 where i.rehearsal=@demo and (@allLines or i.line=any(@lines))
                   and strpos(lower(i.batch||' '||i.lot||' '||i.product),lower(@standard))>0
                 order by i.batch desc limit 60) t),'[]') ready,
@@ -67,7 +67,7 @@ sealed partial class LabDesk
                 where rehearsal=@demo and not retire and strpos(lower(item||' '||stage),lower(@standard))>0
                 order by (item=@standard) desc,item,industry,stage limit 60) t),'[]') standards,
               coalesce((select json_agg(t) from (
-                select code,line,lot,industry,item,stage,version,phase,revision,due,expires,disposed,updated,(select batch from industry_logs where sample=b.operation) batch from lab_board b
+                select code,line,lot,industry,item,stage,version,phase,revision,due,expires,disposed,updated,(select batch from lab_bindings where sample=b.operation) batch from lab_board b
                 where rehearsal=@demo and (@allLines or line=any(@lines))
                   and strpos(lower(code||' '||lot||' '||item),lower(@q))>0
                   and (@filter='' or case @filter when '到期检验' then due<=now()
@@ -81,7 +81,7 @@ sealed partial class LabDesk
         if(code!="")
         {
             var current=await db.One("""
-                select b.*,(select batch from industry_logs where sample=b.operation) batch,not exists(select from lab_events e where e.sample=b.operation and e.actor=@login and e.reading is not null) independent
+                select b.*,exists(select from bulk_moves m where m.sample=b.operation) retest,(select batch from lab_bindings where sample=b.operation) batch,not exists(select from lab_events e where e.sample=b.operation and e.actor=@login and e.reading is not null) independent
                 from lab_board b where b.code=@code and rehearsal=@demo and (@allLines or line=any(@lines))
                 """,args);
             if(current!=null)

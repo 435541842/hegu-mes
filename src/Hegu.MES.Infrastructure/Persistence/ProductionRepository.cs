@@ -3,7 +3,7 @@ namespace Hegu.MES.Infrastructure;
 using System.Text.Json.Nodes;
 sealed class ProductionRepository(Db db) : IProductionRepository
 {
-    public Task<IndustryProgress?> CheckRoute(string batch,string action,bool replay)=>ProcessGate.Check(db,batch,action,replay);
+    public Task<IndustryProgress?> CheckRoute(string batch,string action,bool replay,string lot,decimal amount)=>ProcessGate.Check(db,batch,action,replay,lot,amount);
     public async Task BindInstructions(string batch)
     {
         await ProcessGate.Bind(db,batch);
@@ -105,12 +105,15 @@ sealed class ProductionRepository(Db db) : IProductionRepository
             where id=@id and batch=@batch and not confirmed and not voided and revision=@revision
             """, new { batch, report.Id, report.Revision });
 
-    public Task<int> CorrectReport(string batch, ReportChange change) =>
-        db.Exec("""
+    public async Task<int> CorrectReport(string batch, ReportChange change)
+    {
+        if(await BulkGate.Read(db,batch) is {} stock)BulkGate.Balance(stock).Report(change.Delta,stock.Num("case_kg"));
+        return await db.Exec("""
             update reports set qty=case when @cancel then qty else @units end,voided=@cancel,revision=revision+1
             where id=@id and batch=@batch and revision=@revision and not voided
             """, new { batch, change.Original.Id, change.Original.Revision, change.Units, cancel = change.Void });
 
+    }
     public Task<int> CorrectLabels(string batch, ReportChange change) =>
         db.Exec("""
             update printjobs set qty=case when @cancel then qty else @units end,

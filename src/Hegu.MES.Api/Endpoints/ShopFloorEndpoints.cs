@@ -20,6 +20,12 @@ internal static class ShopFloorEndpoints
             Results.Json(await records.Export(Staff.Read(c.User),input,apply==true,c.RequestAborted)))
             .WithSummary("核验归档版本并申请批记录导出").RequireAuthorization();
         var process=new ProcessDesk(source,demo);
+        api.MapGet("/process/bulk",async(HttpContext c,string? q,string? batch,int? page,int? before)=>
+            Results.Json(await process.Stock(Staff.Read(c.User),q??"",batch??"",page??0,before??0,c.RequestAborted)))
+            .WithSummary("料体暂存、容器、领用与质量追溯").RequireAuthorization();
+        api.MapPost("/process/bulk",async(HttpContext c,BulkRequest input)=>
+            Results.Json(await process.MoveBulk(Staff.Read(c.User),input,c.RequestAborted)))
+            .WithSummary("厂内料体收发、分装、报损与复检延期").RequireAuthorization();
         api.MapGet("/process",async(HttpContext c,int? line,string? product,string? batch,string? q,int? before)=>
             Results.Json(await process.Read(Staff.Read(c.User),line??0,product??"",batch??"",q??"",before??0,c.RequestAborted)))
             .WithSummary("工艺版本、批次进度及参数履历").RequireAuthorization();

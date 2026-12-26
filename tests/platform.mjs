@@ -70,7 +70,7 @@ assert.ok(Array.isArray(await send('access-log')))
 assert.ok(Array.isArray(await send('transfers')))
 assert.deepEqual(
   (await send('operations')).migrations.map((m) => m.version),
-  Array.from({length:60},(_,i)=>60-i),
+  Array.from({length:61},(_,i)=>61-i),
 )
 const metrics = (await send('operations')).performance
 assert.equal(metrics.trend.length, 10)
@@ -108,12 +108,12 @@ await send('photos/' + secret, undefined, 404)
 const spec = await docs('/openapi/v1.json')
 assert.equal(spec.status, 200, spec.ok ? '' : await spec.text())
 const { paths, components, info } = await spec.json()
-assert.equal(info.version, '8.0.0')
+assert.equal(info.version, '8.1.0')
 const previousRoutes = readFileSync(new URL('./fixtures/6.1.0-routes.txt', import.meta.url), 'utf8').trim().split(/\r?\n/)
 const actualRoutes = Object.entries(paths).flatMap(([path, methods]) =>
   Object.keys(methods).map(method => method.toUpperCase() + ' ' + path))
 assert.equal(previousRoutes.length, 225)
-assert.deepEqual(actualRoutes.sort(), [...previousRoutes, 'GET /api/v1/identity', 'POST /api/v1/identity', 'GET /api/v1/operations/rollout-review', 'GET /api/v1/industry', 'POST /api/v1/industry','GET /api/v1/metrology','POST /api/v1/metrology','POST /api/v1/weighing/preview','GET /api/v1/process','POST /api/v1/process/routes','POST /api/v1/process/steps','GET /api/v1/lab/standards','POST /api/v1/lab/standards','GET /api/v1/lab/samples','POST /api/v1/lab/samples','POST /api/v1/process/industry','POST /api/v1/process/clearance'].sort())
+assert.deepEqual(actualRoutes.sort(), [...previousRoutes, 'GET /api/v1/identity', 'POST /api/v1/identity', 'GET /api/v1/operations/rollout-review', 'GET /api/v1/industry', 'POST /api/v1/industry','GET /api/v1/metrology','POST /api/v1/metrology','POST /api/v1/weighing/preview','GET /api/v1/process','POST /api/v1/process/routes','POST /api/v1/process/steps','GET /api/v1/lab/standards','POST /api/v1/lab/standards','GET /api/v1/lab/samples','POST /api/v1/lab/samples','POST /api/v1/process/industry','POST /api/v1/process/clearance','GET /api/v1/process/bulk','POST /api/v1/process/bulk'].sort())
 assert.ok(components.schemas.FeedRequest?.properties.lot)
 assert.ok(components.schemas.CountRequest?.properties.revision)
 assert.ok(components.schemas.LotLedger?.properties.balance)

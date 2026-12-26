@@ -84,6 +84,8 @@ public static class Permissions
             "ebrSubmit" or "ebrArchive" => role=="leader",
             "ebrReview" => role=="qc",
             "ebrExport" => role is "leader" or "qc",
+            "bulkStock" => role is "warehouse" or "leader",
+            "bulkApprove" => role is "leader" or "qc",
             "processReview" => role=="leader",
             "processRun" => role is "worker" or "operator" or "leader",
             "processPublish" => role is "leader" or "qc",

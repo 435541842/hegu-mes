@@ -91,8 +91,8 @@ function submit() {
       </div>
     </div>
     <p>
-      料体终审通过后才能灌装。结批后送检成品。在「质量作业 →
-      专项质检」登记生产样品。
+      化妆品可在「料体库存」转入暂存，或清场后领用同配方料体。料体终审通过后才能灌装。结批后送检成品。在「质量作业
+      → 专项质检」登记生产样品。
     </p>
     <fieldset v-if="action && allowed" :disabled="busy || working">
       <div class="line" v-if="action === '清场'">
@@ -137,7 +137,16 @@ function submit() {
         确认{{ action }}
       </button>
     </fieldset>
-    <details :open="!b.vessel || current.stage.mode === '投料'">
+    <p v-if="b.managed" :class="{ bad: b.managed.expired }">
+      来源 {{ b.managed.source }} · 净领 {{ b.managed.issued }} kg · 已灌装
+      {{ b.managed.used }} kg · 线边余量 {{ b.managed.remaining }} kg<br />
+      暂存截止 {{ date(b.managed.deadline) }}
+      {{ b.managed.expired ? " · 到期停用" : "" }}
+    </p>
+    <details
+      v-if="!b.managed || b.managed.source === current.batch"
+      :open="!b.vessel || current.stage.mode === '投料'"
+    >
       <summary>
         配料目标 · {{ b.targets?.units || units || 0 }} 箱 ·
         {{ b.targets?.kg ?? round((units || 0) * total) }} kg

@@ -23,6 +23,7 @@ public static class LabDesign
     public static string Permission(LabSampleRequest r)
     {
         Validate(r.Id,r.Factory,r.Revision,r.Note);
+        if(r.Retest && (r.Action!="登记" || string.IsNullOrWhiteSpace(r.Batch)))throw new Rule("到期复检必须选择待复检料体");
         if(!LabProtocol.Text(r.Code,60))throw new Rule("请填写样品编号");
         if(r.Action=="登记")
         {

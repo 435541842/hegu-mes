@@ -1,12 +1,18 @@
 # 禾谷 MES
 
-[![MES CI](https://github.com/435541842/hegu-mes/actions/workflows/mes.yml/badge.svg?branch=main)](https://github.com/435541842/hegu-mes/actions/workflows/mes.yml)　**v8.0.0** · ASP.NET Core 10 · PostgreSQL 17 · Vue 3 · Android PDA
+[![MES CI](https://github.com/435541842/hegu-mes/actions/workflows/mes.yml/badge.svg?branch=main)](https://github.com/435541842/hegu-mes/actions/workflows/mes.yml)　**v8.1.0** · ASP.NET Core 10 · PostgreSQL 17 · Vue 3 · Android PDA
 
 禾谷 MES 是面向食品、化妆品与日化工厂的制造执行系统。以一批薯片为例，仓管员按批号发料，操作员扫码投料并报工，质检员按成品批次放行。发现某批原料异常时，可以沿实际投料记录查出受影响的半成品、成品和出货单。
 
 [本机启动](#本机启动) · [扫码演示](docs/本机演示.md) · [文档索引](docs/README.md) · [部署手册](docs/打包与首次发布.md) · [版本沿革](docs/版本沿革.md)
 
 ![禾谷 MES 生产总览，展示计划与实际产量、产线进度、工单状态及待处理事项。截图使用本机演示数据。](docs/images/production-overview.png)
+
+## v8.1 化妆品料体库存与半成品管理
+
+在「工艺路线 → 料体库存」登记已通过终审的料体，按容器分装、跨线领用和退回。一个成品批次只能用同一料体批号，可从多个容器分次领取。到期停用，复检通过后由未参与复检的人员审批延期。按批查看在库、线边余量、灌装用量和报损，追查受影响的成品。
+
+[料体操作与核账手册](docs/化妆品料体库存与半成品管理.md) · [升级与接口](docs/接口与数据库迁移.md) · [现场验收待办](docs/现场验收待办.md)
 
 ## v8.0 多行业生产与化妆品全流程
 

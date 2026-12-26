@@ -96,7 +96,7 @@ static class Queries
             (select json_agg(o order by o.day desc,o.code desc) from (select * from orders where state='生产中' union select o.* from orders o join (select distinct wo from batches) b on b.wo=o.code union (select * from orders order by day desc,code desc limit 250)) o)
             """),
         ("batchPage", BatchWindow.Dependencies, "null"),
-        ("batches","batches reports recalls industry_logs lab_events", """
+        ("batches","batches reports recalls industry_logs lab_events bulk_uses", """
             (select json_agg(b order by b.started desc) from (select x.*,
               (select jsonb_build_object('code',i.industry,'bulk',i.bulk,'cleared',i.vessel is not null,'first',i.first_ok,
                  'bulkPhase',i.bulk_phase,'finalPhase',i.final_phase) from industry_current i where i.batch=x.code) industry,
@@ -142,9 +142,15 @@ static class Queries
     ), downstream(lot) as (
       select lot from origins
       union select lot from wip_ancestors where ancestor in (select lot from origins)
-    ), consumers(code) as (
+    ), direct_batches(code) as (
       select code from seed
+      union select batch from industry_batches where bulk=@code
+      union select source from bulk_moves where vessel=upper(@code) or destination=upper(@code)
       union select batch from active_inputs where lot in (select lot from downstream) and batch is not null
+    ), consumers(code) as (
+      select code from direct_batches
+      union select batch from bulk_uses where source in (select code from direct_batches)
+      union select source from bulk_uses where batch in (select code from direct_batches)
     ), inputs(lot) as (
       select lot from downstream
       union select i.lot from consumers c cross join lateral input_tree(c.code) i
