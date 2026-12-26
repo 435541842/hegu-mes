@@ -109,7 +109,7 @@ public static class AccessPolicy
         new("labDesign","编制与审批行业标准","qstandards",Quality),
         new("labInspect","专项检验与复测","qms",Quality),
         new("labReview","专项独立复核","qms",["qc","leader"]),
-        new("labDecide","模拟放行与拒绝","qms",Quality),
+        new("labDecide","专项终审、模拟放行与拒绝","qms",Quality),
         new("labDispose","专项留样处置","qms",Quality),
         new("qSpec","发布检验标准","qstandards",["qc"]),
         new("qInspect","抽样检验","qms",["qc"]),

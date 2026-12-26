@@ -153,8 +153,7 @@ watch(
       </button>
     </div>
     <div class="info">
-      <b>模拟检验</b> ·
-      独立样品与模拟批次，结果不改变生产批次、库存或正式放行状态。{{
+      <b>生产检验与模拟检验</b> · 绑定生产批次的样品参与灌装和出货控制。独立样品仅用于演练。{{
         !onsite && !design ? '远程入口只读。' : ''
       }}
     </div>
@@ -199,7 +198,7 @@ watch(
               v-model="q"
               aria-label="搜索记录"
               :placeholder="
-                design ? '对象编码或阶段' : '样品号、模拟批号或对象编码'
+                design ? '对象编码或阶段' : '样品号、批号或对象编码'
               "
               @keyup.enter="search()"
             />
@@ -218,6 +217,7 @@ watch(
                   '隔离',
                   '待复核',
                   '待终审',
+                  '终审通过',
                   '模拟放行',
                   '已拒绝',
                   '已处置',
@@ -273,7 +273,7 @@ watch(
               >V{{ r.version }} {{ r.retire ? '停用' : '' }} · {{ r.actor }} ·
               {{ date(r.created) }}</small
             >
-            <small v-else>{{ r.line }} 号线 · {{ r.lot }}</small>
+            <small v-else>{{ r.batch ? "生产" : "模拟" }} · {{ r.line }} 号线 · {{ r.lot }}</small>
             <b class="bad" v-if="overdue(r.due)">有到期检验项目</b>
             <b class="bad" v-if="!r.disposed && overdue(r.expires)">留样到期</b>
           </button>
@@ -302,12 +302,12 @@ watch(
           @save="save"
         />
         <div v-else-if="!design && creating" class="sheet">
-          <h3>登记独立样品</h3>
+          <h3>登记样品与留样</h3>
           <div class="row79">
             <input
               aria-label="筛选生效标准"
               v-model="standard"
-              placeholder="输入编码或阶段"
+              placeholder="产品编码、批号或阶段"
               @keyup.enter="load()"
             /><button class="btn" @click="load()" :disabled="busy">
               筛选生效标准
@@ -333,7 +333,7 @@ watch(
         />
         <div class="sheet intro" v-else>
           <h3>
-            {{ design ? '编制并审批行业检验标准' : '从留样登记到模拟放行' }}
+            {{ design ? '编制并审批行业检验标准' : '留样登记、独立复核与终审' }}
           </h3>
           <p>
             {{

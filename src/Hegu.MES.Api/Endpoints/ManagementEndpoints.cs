@@ -44,7 +44,7 @@ internal static class ManagementEndpoints
             .WithSummary("专项检验、留样与稳定性跟踪").RequireAuthorization();
         api.MapPost("/lab/samples",async(HttpContext c,LabSampleRequest input)=>
             Results.Json(await lab.Test(Staff.Read(c.User),input,c.RequestAborted)))
-            .WithSummary("厂内专项质检和模拟放行").RequireAuthorization();
+            .WithSummary("厂内专项质检、生产终审和模拟放行").RequireAuthorization();
         foreach(var menu in new[]{"qms","qstandards","qanalysis"})
         {
             api.MapGet("/"+menu,async (HttpContext c,string section,string? q,int? page) =>

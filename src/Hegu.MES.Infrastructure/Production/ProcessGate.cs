@@ -26,9 +26,13 @@ static class ProcessGate
             new{batch,publication=Guid.Parse(live.Str("operation"))});
     }
 
-    public static async Task Check(Db db,string batch,string action,bool replay)
+    public static async Task<IndustryProgress?> Check(Db db,string batch,string action,bool replay)
     {
-        var row=await db.Get("select position,state,stage->>'mode' mode from process_current where batch=@batch",new{batch});
+        var row=await db.Get("select c.position,c.state,c.stage->>'mode' mode,i.vessel,i.first_ok,i.bulk_phase,i.final_phase,i.industry from process_current c left join industry_current i on i.batch=c.batch where c.batch=@batch",new{batch});
         new ProcessProgress(row.Int("position"),row.Str("state")).Guard(action,row.Str("mode"),replay);
+        if(row["industry"]==null)return null;
+        var progress=IndustryGate.Progress(row);
+        progress.Guard(action,row.Str("mode")=="投料" && row.Str("state") is not ("待开始" or "已完成"));
+        return progress;
     }
 }

@@ -239,6 +239,7 @@ const qualityWarning = computed(() => {
   const records = rows('checks').filter((c) => c.batch === selected.value);
   if (records.some((c) => !c.passed && !c.recheck))
     return '质检异常，暂停本批生产，请先整改复验';
+  if (active.value?.industry) return active.value.industry.cleared ? '' : '请在工艺路线完成清场和容器确认';
   if (!records.some((c) => c.kind === '清场' && c.passed && c.photo))
     return '投料前请先完成清场检查并拍照';
   return '';
@@ -840,7 +841,7 @@ function fieldLabel(k: string) {
           reconcile: '预留中未上传的实际消耗量（可为 0）',
           order: '计划箱数',
           report: '本次新增箱数',
-          release: '留样数量（袋）',
+          release: '留样数量（份）',
           printed: '核实可用张数',
           label: '新增实贴箱数',
           reserve: '离线可投整包数',

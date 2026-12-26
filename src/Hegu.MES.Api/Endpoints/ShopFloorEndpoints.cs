@@ -23,6 +23,12 @@ internal static class ShopFloorEndpoints
         api.MapGet("/process",async(HttpContext c,int? line,string? product,string? batch,string? q,int? before)=>
             Results.Json(await process.Read(Staff.Read(c.User),line??0,product??"",batch??"",q??"",before??0,c.RequestAborted)))
             .WithSummary("工艺版本、批次进度及参数履历").RequireAuthorization();
+        api.MapPost("/process/industry",async(HttpContext c,IndustryActivation input)=>
+            Results.Json(await process.Activate(Staff.Read(c.User),input,c.RequestAborted)))
+            .WithSummary("按产线和产品提交、审批行业方案").RequireAuthorization();
+        api.MapPost("/process/clearance",async(HttpContext c,ClearanceRequest input)=>
+            Results.Json(await process.Clear(Staff.Read(c.User),new TerminalIdentity(TerminalRequest.Browser(c),TerminalRequest.Proof(c)),input,c.RequestAborted)))
+            .WithSummary("厂内清洁消毒、料体容器与灌装首件确认").RequireAuthorization();
         api.MapPost("/process/routes",async(HttpContext c,RouteRequest input)=>
             Results.Json(await process.Design(Staff.Read(c.User),input,c.RequestAborted)))
             .WithSummary("提交、撤销、退回或发布工艺版本").RequireAuthorization();

@@ -21,11 +21,18 @@ internal static class PhotoAudit
         var site = await db.Scalar("select site from group_identity");
         if (site != (factory == "" ? "MAIN" : factory))
             throw new InvalidOperationException("工厂标识与配置不一致");
+        var industry=await db.Exists("select 1 where to_regclass('industry_logs') is not null");
         await using var cmd = new NpgsqlCommand("""
             select id,batch,kind,details->'photoEvidence'->>'sha256',octet_length(photo),
                    case when octet_length(photo)<=2250000 then photo end
             from inspections where photo is not null or kind in ('清场','首袋喷码')
-            """, conn);
+            """ + (industry ? """
+
+            union all
+            select operation::text,batch,action,evidence->>'sha256',octet_length(photo),
+                   case when octet_length(photo)<=2250000 then photo end
+            from industry_logs where action in ('清场','首件')
+            """ : ""), conn);
         int checkedCount = 0, missingDigest = 0, invalid = 0;
         await using (var reader = await cmd.ExecuteReaderAsync(CommandBehavior.SequentialAccess))
         {

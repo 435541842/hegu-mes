@@ -23,12 +23,12 @@ const cards = computed(() =>
   props.batches
     .map((b) => {
       const intermediate = !!b.rules?.wipMaterial;
-      const stages = intermediate
+      const stages = b.industry ? ['清场', '料体验收', '灌装首件', '成品终审'] : intermediate
         ? kinds.filter((k) => k !== '首袋喷码')
         : kinds;
       const checks = props.checks.filter((c) => c.batch === b.code);
       const issues = checks.filter((c) => !c.passed && !c.recheck);
-      const passed = stages.filter(
+      const passed = b.industry ? stages.filter((_,i)=>[b.industry.cleared,b.industry.bulkPhase==='终审通过',b.industry.first,b.industry.finalPhase==='终审通过'][i]) : stages.filter(
         (k) =>
           checks.some(
             (c) =>
@@ -40,7 +40,7 @@ const cards = computed(() =>
           checks.find((c) => c.kind === '巡检' && c.passed && c.details.grams)
             ?.at || b.started,
         ) + 7200000;
-      const late = b.state === '生产中' && props.clock.getTime() >= due;
+      const late = !b.industry && b.state === '生产中' && props.clock.getTime() >= due;
       const next = stages.find((k) => !passed.includes(k)) || '巡检';
       const ready =
         b.state === '待放行' &&
@@ -140,6 +140,10 @@ const shown = computed(
           >
           <span v-else> · 已贴标 {{ b.labeled }} / {{ b.qty }} 箱</span>
         </div>
+        <p v-if="b.industry" :class="{ dangertext: [b.industry.bulkPhase,b.industry.finalPhase].some(s=>['隔离','已拒绝'].includes(s)) }">
+          {{ b.industry.code==='cosmetics'?'化妆品':'日化' }} · {{ b.industry.bulk }}
+          · 料体 {{ b.industry.bulkPhase || '未送检' }} · 成品 {{ b.industry.finalPhase || '未送检' }}
+        </p>
         <div class="q-stages">
           <span
             v-for="k in stages"
@@ -188,7 +192,8 @@ const shown = computed(
           </button>
         </div>
         <div class="q-actions">
-          <small v-if="b.state === '生产中'" :class="{ dangertext: late }"
+          <small v-if="b.industry">工艺路线清场与首件 · 质量作业专项质检</small>
+          <small v-else-if="b.state === '生产中'" :class="{ dangertext: late }"
             ><Clock3 :size="14" />{{ late ? '巡检已到期' : '下次巡检' }} ·
             {{ date(new Date(due).toISOString()) }}</small
           >
@@ -198,7 +203,7 @@ const shown = computed(
           >
           <small v-else>{{ passed.length }} / {{ stages.length }} 项合格</small>
           <div class="tools" v-if="b.state !== '已放行' && canCheck">
-            <button
+            <button v-if="!b.industry"
               class="btn"
               :disabled="offline"
               @click="

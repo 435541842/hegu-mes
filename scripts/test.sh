@@ -54,6 +54,11 @@ if [[ "${LAB_TEST:-0}" == 1 ]]; then
   if [[ "${BROWSER_TEST:-0}" == 1 ]]; then node web/lab.mjs; fi
   exit 0
 fi
+if [[ "${ENGINE_TEST:-0}" == 1 ]]; then
+  node tests/engine.mjs
+  if [[ "${BROWSER_TEST:-0}" == 1 ]]; then node web/engine.mjs; fi
+  exit 0
+fi
 if [[ "${PROCESS_TEST:-0}" == 1 ]]; then
   node tests/process.mjs
   if [[ "${BROWSER_TEST:-0}" == 1 ]]; then node web/process.mjs; fi

@@ -119,6 +119,19 @@ sealed partial class LabDesk(NpgsqlDataSource source,bool demo)
         var scope=await Access(db,user,"qms",true);
         await Lock(db,"sample:"+r.Code);
         var key=new {demo,r.Code,user.Login};
+        // Serialize both new samples and subsequent tracking results with filling and shipment.
+        var bound=r.Batch!="" || await db.Exists("""
+            select 1 from lab_samples s join industry_logs l on l.sample=s.operation
+            where s.rehearsal=@demo and s.code=@code
+            """,key);
+        if(bound)
+        {
+            await db.Get("""
+                select b.code from batches b where b.code=case when @batch<>'' then @batch else
+                  (select l.batch from lab_samples s join industry_logs l on l.sample=s.operation
+                    where s.rehearsal=@demo and s.code=@code) end for no key update of b
+                """,new {r.Batch,demo,r.Code});
+        }
         var current=await db.One("""
             select b.*,exists(select from lab_events where sample=b.operation and actor=@login and reading is not null) measured
             from lab_board b where b.rehearsal=@demo and b.code=@code
@@ -141,9 +154,20 @@ sealed partial class LabDesk(NpgsqlDataSource source,bool demo)
                 select industry,item,stage,protocol from lab_standards where operation=@publication
                 and rehearsal=@demo and action='发布' and not retire
                 """,new {r.Publication,demo});
-            await Lock(db,JsonSerializer.Serialize(new {demo,Industry=standard.Str("industry"),Item=standard.Str("item"),Stage=standard.Str("stage")}));
-            if(!await db.Exists("select 1 from lab_live where operation=@publication",new {r.Publication}))
-                throw new Rule("标准已更新或停用，请重新选择",409);
+            if(bound)
+            {
+                if(!await db.Exists("""
+                     select 1 from industry_ready where rehearsal=@demo and batch=@batch and line=@line
+                        and lot=@lot and publication=@publication
+                     """,new{demo,r.Batch,line,r.Lot,r.Publication}))
+                    throw new Rule("批号、产线、标准或取样阶段与生产批次不匹配",409);
+            }
+            else
+            {
+                await Lock(db,JsonSerializer.Serialize(new {demo,Industry=standard.Str("industry"),Item=standard.Str("item"),Stage=standard.Str("stage")}));
+                if(!await db.Exists("select 1 from lab_live where operation=@publication",new {r.Publication}))
+                    throw new Rule("标准已更新或停用，请重新选择",409);
+            }
             spec=standard["protocol"]!.Deserialize<LabProtocol>(Web)!;
             progress=LabProgress.New;
             if(!await db.Exists("select 1 from lines where id=@line",new{line}))throw new Rule("无效产线");
@@ -151,6 +175,10 @@ sealed partial class LabDesk(NpgsqlDataSource source,bool demo)
                 insert into lab_samples(operation,rehearsal,code,line,publication,lot,location,quantity,unit,actor,note)
                 values(@sample,@demo,@code,@line,@publication,@lot,@location,@qty,@unit,@login,@note)
                 """,new {sample,demo,r.Code,line,r.Publication,r.Lot,r.Location,qty=LabProtocol.Number(r.Quantity),r.Unit,user.Login,r.Note});
+            if(bound)await db.Exec("""
+                insert into industry_logs(operation,batch,action,sample,actor,note,signature)
+                values(@sample,@batch,@stage,@sample,@login,@note,@signature)
+                """,new {sample,r.Batch,stage=standard.Str("stage"),user.Login,r.Note,signature});
             created=DateTimeOffset.Parse(await db.Scalar("select to_jsonb(created)#>>'{}' from lab_samples where operation=@sample",new{sample}));
         }
         else
@@ -160,7 +188,7 @@ sealed partial class LabDesk(NpgsqlDataSource source,bool demo)
             spec=current["protocol"]!.Deserialize<LabProtocol>(Web)!;
             var now=DateTimeOffset.Parse(await db.Scalar("select to_jsonb(clock_timestamp())#>>'{}'"));
             progress=current["progress"]!.Deserialize<LabProgress>(Web)!.Move(spec,r.Action,r.Point,r.Value,r.Evidence,
-                user.Login,current.Flag("measured"),created,now);
+                user.Login,current.Flag("measured"),created,now,bound);
             if(r.Point>0)reading=progress.Readings.Single(x=>x.Point==r.Point);
         }
         scope.Require(permission,line);

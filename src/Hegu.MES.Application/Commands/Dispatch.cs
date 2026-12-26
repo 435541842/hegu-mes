@@ -10,7 +10,8 @@ sealed partial class CommandExecution
         if (action == "release")
         {
             var release = new ReleaseBatch(batch, Units);
-            product.Release(release.Sample, int.Parse(await store.Dispatch.PassedInspections(release.Batch)));
+            if(industry!=null)product.ReleaseIndustry(release.Sample,industry);
+            else product.Release(release.Sample, int.Parse(await store.Dispatch.PassedInspections(release.Batch)));
             await store.Dispatch.Release(release.Batch, release.Sample);
         }
         else

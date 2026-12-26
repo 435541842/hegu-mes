@@ -7,6 +7,8 @@ import {
   ClipboardList,
   AlertTriangle,
 } from "lucide-vue-next";
+import IndustryActivation from "./IndustryActivation.vue";
+import IndustryBatch from "./IndustryBatch.vue";
 import ProcessDesigner from "./ProcessDesigner.vue";
 const props = defineProps<{
   onsite: boolean;
@@ -105,7 +107,7 @@ async function save(path: string, body: Row) {
     });
     if (sequence !== key) return;
     message.value =
-      path === "steps" ? "已登记 · " + saved.state : "路线已" + saved.state;
+      path === "industry" ? "行业方案已"+saved.state : path !== "routes" ? "已登记 · " + saved.state : "路线已" + saved.state;
     await read();
   } catch (e: any) {
     if (key === sequence) error.value = e.message;
@@ -217,7 +219,7 @@ watch(
           <label
             >批次号<input
               v-model="search"
-              placeholder="输入完整批号查历史"
+              placeholder="批号、样品号或容器编号"
               @keyup.enter="open(search)"
           /></label>
           <button class="btn" @click="open(search)">查询批次</button>
@@ -237,6 +239,14 @@ watch(
             }}{{ item.retire ? " 停用" : "" }}
           </button>
         </div>
+        <div class="strip" v-if="data.activations?.length">行业待审批
+          <button class="btn" v-for="x in data.activations" :key="x.line+':'+x.product" :disabled="busy" @click="select(x.product,x.line)">
+            {{ x.line }} 号线 · {{ x.product }} · {{ x.actor }}
+          </button>
+        </div>
+        <IndustryActivation v-if="data.activation && line && product" :key="line+':'+product+':'+data.activation.latest?.revision"
+          :info="data.activation" :actor="data.actor" :rights="rights" :busy="busy"
+          @save="body=>save('industry',{...body,line,product})"/>
         <ProcessDesigner
           v-if="data.design && line && product"
           :key="
@@ -273,6 +283,9 @@ watch(
           </button>
         </div>
         <div class="route-detail" v-if="current">
+          <IndustryBatch v-if="current.industry" :key="current.batch+':'+current.revision+':'+current.industry.logs?.length"
+            :current="current" :busy="busy" :device="device" :allowed="active && onsite && rights.run && !wrongDevice"
+            @save="body=>save('clearance',body)"/>
           <section class="panel">
             <div class="strip">
               <h3>{{ current.route.name }} · V{{ current.version }}</h3>
@@ -355,6 +368,7 @@ watch(
                   <button
                     v-if="!recordable"
                     class="primary"
+                    :disabled="!!current.industry && (!current.industry.vessel || (current.stage.name==='灌装' && current.industry.bulk_phase!=='终审通过'))"
                     @click="step('开始')"
                   >
                     开始工序
@@ -371,7 +385,7 @@ watch(
                     v-if="['合格', '已复核'].includes(current.state)"
                     class="btn"
                     :disabled="
-                      current.outstanding || values.some((v) => v.trim())
+                      (current.industry && current.stage.name==='灌装' && !current.industry.first_ok) || current.outstanding || values.some((v) => v.trim())
                     "
                     @click="step('完成')"
                   >

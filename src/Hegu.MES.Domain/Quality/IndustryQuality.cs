@@ -62,12 +62,13 @@ public sealed record LabProgress(string Phase,LabReading[] Readings,string Revie
     }
 
     public LabProgress Move(LabProtocol spec,string action,int point,string value,string evidence,
-        string actor,bool measured,DateTimeOffset created,DateTimeOffset now)
+        string actor,bool measured,DateTimeOffset created,DateTimeOffset now,bool bound=false)
     {
+        var approval=bound?"终审通过":"模拟放行";
         if(Disposed)throw new Rule("留样已处置",409);
         if(action=="处置")
         {
-            if(Phase is not ("模拟放行" or "已拒绝") || now<created.AddDays(spec.KeepDays) || NextDue(spec,created)!=null)
+            if((Phase!=approval && Phase!="已拒绝") || now<created.AddDays(spec.KeepDays) || NextDue(spec,created)!=null)
                 throw new Rule("须到达留样期限且完成检验、跟踪和最终判定",409);
             return this with { Disposed=true };
         }
@@ -87,14 +88,14 @@ public sealed record LabProgress(string Phase,LabReading[] Readings,string Revie
             LabReading[] all=[..Readings.Where(x=>x.Point!=point),reading];
             var missing=spec.Points.Where((x,i)=>x.Blocking && !all.Any(r=>r.Point==i+1)).Any();
             var phase=all.Any(x=>!x.Passed)?"隔离":missing?"待检":
-                Phase=="模拟放行"?Phase:"待复核";
-            return new(phase,all,phase=="模拟放行"?Reviewer:"",false,phase=="模拟放行"?Decider:"");
+                Phase==approval?Phase:"待复核";
+            return new(phase,all,phase==approval?Reviewer:"",false,phase==approval?Decider:"");
         }
         if(measured || actor==Reviewer)throw new Rule("检验、独立复核与最终判定须由不同人员完成",403);
         return action switch
         {
             "复核" when Phase=="待复核"=>this with {Phase="待终审",Reviewer=actor},
-            "模拟放行" when Phase=="待终审"=>this with {Phase="模拟放行",Decider=actor},
+            _ when action==approval && Phase=="待终审"=>this with {Phase=approval,Decider=actor},
             "拒绝" when Phase is "隔离" or "待终审" or "待复核"=>this with {Phase="已拒绝",Decider=actor},
             _=>throw new Rule("当前检验状态不允许此操作",409)
         };

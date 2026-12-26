@@ -128,6 +128,11 @@ if (phase === 'alert') {
     steps:[{name:'混合',device:'D01',mode:'投料与报工',minimumSeconds:0,
       limits:[{name:'转速',unit:'rpm',min:'80',target:'100',max:'120'}]}]})
   await inspector.api('process/routes',{...pair,id:randomUUID(),action:'发布',revision:1})
+  const industryActivation={...pair,id:randomUUID(),action:'提交',revision:0,industry:'food'}
+  await site.api('process/industry',industryActivation)
+  await peer.api('process/industry',industryActivation)
+  await inspector.api('process/industry',{...pair,id:randomUUID(),action:'发布',revision:1})
+  assert.equal((await peer.api('process?line=1&product=P71')).activation.live.revision,2)
   for(const item of board.items){
     revision=item===board.items.at(-1)
       ? await register(site,item,'整改','全厂培训待办',{owner:trainee.login,hours:8})
@@ -169,6 +174,8 @@ if (phase === 'alert') {
   const outside=client(5912)
   await outside.login()
   await outside.api('lab/samples',{id:randomUUID(),factory:'MAIN',code:'LAB-HA-01',revision:4,action:'处置',note:'远程质检禁止'},403)
+  await outside.api('process/clearance',{id:randomUUID(),factory:'MAIN',action:'清场',batch,revision:0,
+    photo,device:'D01',terminal:outside.terminal,note:'禁止远程清场',vessel:'T-80',units:1},403)
   await outside.api('process/steps',{id:randomUUID(),factory:'MAIN',action:'开始',batch,revision:0,
     device:'D01',terminal:outside.terminal,note:'远程流转禁止'},403)
   const alert=Number(readFileSync(lab+'/alert51.txt','utf8'))

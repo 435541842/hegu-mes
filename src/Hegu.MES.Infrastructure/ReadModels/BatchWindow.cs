@@ -112,7 +112,10 @@ internal sealed record BatchWindow(string Before, string Search, string Status, 
         "orders" => "(select json_agg(o order by o.day desc,o.code desc) from assigned o)",
         "batches" => """
           (select json_agg(b order by b.started desc,b.code desc) from (
-            select x.*, (select w.lot from wip_lots w where w.batch=x.code) wip_lot,
+            select x.*,
+              (select jsonb_build_object('code',i.industry,'bulk',i.bulk,'cleared',i.vessel is not null,'first',i.first_ok,
+                 'bulkPhase',i.bulk_phase,'finalPhase',i.final_phase) from industry_current i where i.batch=x.code) industry,
+              (select w.lot from wip_lots w where w.batch=x.code) wip_lot,
               (select status from recalls where batch=x.code and status<>'已排除') recall,
               (select max(occurred_at) from reports r where r.batch=x.code and not r.voided) last_report
             from working x) b)

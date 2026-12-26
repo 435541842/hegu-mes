@@ -10,6 +10,7 @@ sealed class Quality(Db db, string batch) : IQuality
         // One snapshot after the batch lock. Modern evidence needs no photo payload.
         var state = await db.Get("""
             select exists(select 1 from open_issues where batch=@batch) pending,
+                   exists(select from industry_batches where batch=@batch) industry,
                    (select jsonb_object_agg(k.kind,jsonb_build_object('legacy',v.legacy))
                     from unnest(@required) as k(kind)
                     cross join lateral (
@@ -18,6 +19,7 @@ sealed class Quality(Db db, string batch) : IQuality
                         order by i.at desc,i.id desc limit 1
                     ) v) evidence
             """, new { batch, required = BatchInspection.RequiredEvidence(action, false).ToArray() });
+        if(state.Flag("industry") && !state.Flag("pending"))return;
         foreach (var kind in BatchInspection.RequiredEvidence(action, state.Flag("pending")))
             await RequirePhoto(kind, state["evidence"]?[kind]?.AsObject());
     }

@@ -107,6 +107,8 @@ sealed partial class ProcessDesk
             await production.RequireRunningLine(batch.Str("wo"));
             await new QualityManagement(db).Gate("feed",r.Batch,"","");
             await new Quality(db,r.Batch).CheckStep("feed");
+            await IndustryGate.Step(db,r.Batch,stage,r.Action,!route.Steps.Skip(step).Any(s=>s.Feed),
+                route.Steps.Take(step).Any(s=>s.Name=="灌装"));
         }
         var readings=r.Action=="记录"?ProcessRoute.Evaluate(stage,r.Values):Array.Empty<ProcessReading>();
         var independent=!review || !await db.Exists("""

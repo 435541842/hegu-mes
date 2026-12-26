@@ -49,11 +49,16 @@ sealed partial class ProcessDesk(NpgsqlDataSource source,bool demo)
         var db=new Db(conn,ct);
         var scope=await Access(db,staff,false);
         if(line>0)scope.Check(line);
-        var args=new {line,product,batch,before,q=q.Trim(),staff.Login,allLines=scope.Lines==null,
+        var args=new {demo,line,product,batch,before,q=q.Trim(),staff.Login,allLines=scope.Lines==null,
             lines=scope.Lines??Array.Empty<int>(),manage=scope.Edit || scope.Publish};
         var result=await db.Get("""
             with visible as (select id,name,config->>'stations' stations from lines where @allLines or id=any(@lines))
             select (select site from group_identity) factory,@login actor,
+              coalesce((select json_agg(t) from (
+                select d.line,d.product,d.industry,d.actor from industry_versions d join visible v on d.line=v.id
+                where @manage and d.rehearsal=@demo and action='提交' and (@line=0 or line=@line)
+                and not exists(select from industry_versions n where n.rehearsal=@demo and n.line=d.line and n.product=d.product
+                  and n.revision>d.revision) order by d.created limit 60) t),'[]') activations,
               coalesce((select json_agg(v order by id) from visible v),'[]') lines,
               coalesce((select json_agg(t) from (
                 select code,name from products where @manage and (code=@product or strpos(lower(code||' '||name),lower(@q))>0)
@@ -72,6 +77,14 @@ sealed partial class ProcessDesk(NpgsqlDataSource source,bool demo)
         result["permissions"]=JsonSerializer.SerializeToNode(new {scope.Edit,scope.Publish,scope.Run,scope.Review},JsonSerializerOptions.Web);
         if(line>0 && product!="" && args.manage)
         {
+            result["activation"]=await db.Get("""
+                with v as (select revision,action,industry,plan,actor,note,created from industry_versions
+                  where rehearsal=@demo and line=@line and product=@product)
+                select (select to_jsonb(t) from (select * from v order by revision desc limit 1) t) latest,
+                  (select to_jsonb(t) from (select * from v where action='发布' order by revision desc limit 1) t) live,
+                  coalesce((select json_agg(t) from (select revision,action,industry,actor,note,created from v
+                    order by revision desc limit 30) t),'[]') history
+                """,args);
             result["design"]=await db.Get("""
                 with versions as (
                     select revision,version,actor,note,created,action,retire,route,recipe
@@ -87,14 +100,31 @@ sealed partial class ProcessDesk(NpgsqlDataSource source,bool demo)
         if(batch!="")
         {
             var current=await db.One("""
+                with candidates as (
+                  select @batch::text batch union select batch from industry_batches where bulk=@batch
+                  union select batch from industry_logs where vessel=upper(@batch)
+                  union select l.batch from industry_logs l join lab_samples s on s.operation=l.sample
+                     where s.rehearsal=@demo and s.code=@batch
+                )
                 select c.*,b.state status,
                  (select created from process_records r where r.batch=c.batch and step=c.position and action='开始') started,
                  not exists(select from process_records r where r.batch=c.batch and step=c.position and action='记录' and actor=@login) independent
-                from process_current c join batches b on b.code=c.batch where c.batch=@batch
+                from candidates k join process_current c on c.batch=k.batch join batches b on b.code=c.batch
+                where not exists(select from industry_batches i join industry_versions v on v.operation=i.publication
+                  where i.batch=c.batch and v.rehearsal<>@demo)
                   and (@allLines or c.line=any(@lines)) and (@line=0 or c.line=@line)
+                order by (c.batch=@batch) desc,b.started desc limit 1
                 """,args);
             if(current!=null)
             {
+                batch=current.Str("batch");
+                args=args with {batch=batch};
+                current["industry"]=await db.One("""
+                    select i.*,(select json_agg(t) from (
+                       select action,actor,note,evidence,created from industry_logs where batch=@batch order by created) t) logs,
+                       (select jsonb_object_agg(material,net) from batch_usage where batch=@batch) actual
+                    from industry_current i where batch=@batch and rehearsal=@demo
+                    """,args);
                 current["outstanding"]=await new StockRepository(db).OutstandingGrant(batch);
                 current["records"]=JsonNode.Parse(await db.Scalar("""
                     select coalesce(json_agg(t),'[]')::text from (
@@ -118,6 +148,8 @@ sealed partial class ProcessDesk(NpgsqlDataSource source,bool demo)
         var prior=await db.One("""
             select revision,action state,signature from process_versions where operation=@id
             union all select revision,state,signature from process_records where operation=@id
+            union all select revision,action,signature from industry_versions where operation=@id
+            union all select (evidence->>'revision')::integer,action,signature from industry_logs where operation=@id
             """,new{id});
         if(prior==null)return null;
         if(prior.Str("signature")!=signature)throw new Rule("操作号已被其他请求使用",409);

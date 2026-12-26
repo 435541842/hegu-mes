@@ -47,7 +47,7 @@ sealed partial class LabDesk
     public async Task<object> Samples(Staff user,string code,string q,string filter,int page,int before,string standard,CancellationToken ct)
     {
         if(page is <0 or >100000 || before<0 || code.Length>60 || q.Length>96 || standard.Length>96 ||
-           filter is not ("" or "待检" or "隔离" or "待复核" or "待终审" or "模拟放行" or "已拒绝" or "到期检验" or "留样到期" or "已处置"))
+           filter is not ("" or "待检" or "隔离" or "待复核" or "待终审" or "模拟放行" or "终审通过" or "已拒绝" or "到期检验" or "留样到期" or "已处置"))
             throw new Rule("请核对样品筛选条件");
         await using var conn=await source.OpenConnectionAsync(ct);
         await using var tx=await conn.BeginTransactionAsync(System.Data.IsolationLevel.RepeatableRead,ct);
@@ -57,12 +57,17 @@ sealed partial class LabDesk
             allLines=scope.Profile==null,lines=scope.Profile?.Lines??Array.Empty<int>()};
         var result=await db.Get("""
             select (select site from group_identity) factory,now() stamp,
+              coalesce((select json_agg(t) from (
+                select i.*,v.version from industry_ready i join lab_standards v on v.operation=i.publication
+                where i.rehearsal=@demo and (@allLines or i.line=any(@lines))
+                  and strpos(lower(i.batch||' '||i.lot||' '||i.product),lower(@standard))>0
+                order by i.batch desc limit 60) t),'[]') ready,
               coalesce((select json_agg(t) from (select id,name from lines where @allLines or id=any(@lines) order by id) t),'[]') lines,
               coalesce((select json_agg(t) from (select operation,industry,item,stage,version,protocol->>'basis' basis from lab_live
                 where rehearsal=@demo and not retire and strpos(lower(item||' '||stage),lower(@standard))>0
                 order by (item=@standard) desc,item,industry,stage limit 60) t),'[]') standards,
               coalesce((select json_agg(t) from (
-                select code,line,lot,industry,item,stage,version,phase,revision,due,expires,disposed,updated from lab_board
+                select code,line,lot,industry,item,stage,version,phase,revision,due,expires,disposed,updated,(select batch from industry_logs where sample=b.operation) batch from lab_board b
                 where rehearsal=@demo and (@allLines or line=any(@lines))
                   and strpos(lower(code||' '||lot||' '||item),lower(@q))>0
                   and (@filter='' or case @filter when '到期检验' then due<=now()
@@ -76,7 +81,7 @@ sealed partial class LabDesk
         if(code!="")
         {
             var current=await db.One("""
-                select b.*,not exists(select from lab_events e where e.sample=b.operation and e.actor=@login and e.reading is not null) independent
+                select b.*,(select batch from industry_logs where sample=b.operation) batch,not exists(select from lab_events e where e.sample=b.operation and e.actor=@login and e.reading is not null) independent
                 from lab_board b where b.code=@code and rehearsal=@demo and (@allLines or line=any(@lines))
                 """,args);
             if(current!=null)

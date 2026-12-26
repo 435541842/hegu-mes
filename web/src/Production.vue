@@ -104,7 +104,9 @@ const lines = computed(() =>
         )
       )
         alerts.push('授权待核账');
-      if (!checks.some((x) => x.kind === '清场' && x.passed && x.photo))
+      if (b.industry && [b.industry.bulkPhase,b.industry.finalPhase].some(s=>['隔离','已拒绝'].includes(s)))
+        alerts.push('专项质检异常');
+      if (!b.industry?.cleared && !checks.some((x) => x.kind === '清场' && x.passed && x.photo))
         alerts.push('待清场');
       if (
         (b.due && Date.parse(b.due) <= Date.parse(props.state.now)) ||

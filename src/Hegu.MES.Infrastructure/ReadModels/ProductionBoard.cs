@@ -74,7 +74,10 @@ static class ProductionBoard
             case when b.code is not null then array_remove(array[
               case when exists(select from allocations x join lots m on m.code=x.lot where x.batch=b.code
                 and x.qty>0 and (m.frozen or m.expires<current_date or upstream_frozen(m.code))) then '冻结或过期' end,
-              case when not exists(select from inspections i where i.batch=b.code and i.kind='清场' and i.passed
+              case when exists(select from industry_current x where x.batch=b.code and
+                 (x.bulk_phase in ('隔离','已拒绝') or x.final_phase in ('隔离','已拒绝'))) then '专项质检异常' end,
+              case when not exists(select from industry_logs x where x.batch=b.code and x.action='清场')
+                and not exists(select from inspections i where i.batch=b.code and i.kind='清场' and i.passed
                 and i.photo is not null) then '待清场' end,
               case when b.due<=now() or (b.rules->>'mode'='数量' and b.qty>=(b.rules->>'limit')::numeric)
                 then '已到分批条件' end,

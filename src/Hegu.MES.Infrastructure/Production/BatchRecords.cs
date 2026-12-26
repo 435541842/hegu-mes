@@ -88,6 +88,9 @@ sealed class BatchRecords(NpgsqlDataSource source,bool demo)
                     and (@phase='' or @phase=coalesce(s.state,'未提交'))
                     and (@q='' or strpos(lower(concat_ws(' ',b.code,b.wo,b.product,m.name)),lower(@q))>0
                       or exists(select 1 from events e where e.batch=b.code and e.lot=@q)
+                      or exists(select 1 from industry_batches i where i.batch=b.code and i.bulk=@q)
+                      or exists(select 1 from industry_logs l left join lab_samples s on s.operation=l.sample
+                           where l.batch=b.code and (l.vessel=upper(@q) or s.code=@q))
                       or exists(select 1 from input_tree(b.code) i where i.lot=@q)
                       or exists(select 1 from shipments h where h.batch=b.code and h.slip=@q))
                   order by b.code desc limit 21

@@ -9,6 +9,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ save: [Row]; more: [number] }>();
 const form = ref<Row>({
+  batch: '',
   code: '',
   publication: '',
   lot: '',
@@ -31,6 +32,10 @@ const due = (day: number) => Date.parse(c.value.created) + day * 86400000;
 const reached = (day: number) => due(day) <= Date.parse(props.data.stamp);
 const reading = (n: number) =>
   c.value.progress.readings.find((x: Row) => x.point === n);
+function bind() {
+  const r = props.data.ready.find((x:Row)=>x.batch===form.value.batch);
+  Object.assign(form.value,{line:r?.line || 0,lot:r?.lot || '',publication:r?.publication || ''});
+}
 function send(action: string) {
   const body: Row = {
     action,
@@ -54,7 +59,12 @@ function choose(n: number) {
 </script>
 <template>
   <fieldset v-if="!c" :disabled="busy || !onsite || !rights.inspect">
-    <label
+    <label>检验来源<select v-model="form.batch" @change="bind">
+      <option value="">独立模拟样品</option>
+      <option v-for="s in data.ready" :key="s.batch" :value="s.batch">{{ s.line }} 号线 · {{ s.product }} · {{ s.stage }} · {{ s.lot }} · V{{ s.version }}</option>
+    </select></label>
+    <p v-if="form.batch">生产样品 · {{ form.lot }}，按开批时锁定的标准检验</p>
+    <label v-else
       >适用标准<select v-model="form.publication">
         <option value="">请选择已发布的标准</option>
         <option
@@ -69,13 +79,13 @@ function choose(n: number) {
         </option>
       </select></label
     >
-    <p v-if="!data.standards.length">
+    <p v-if="!form.batch && !data.standards.length">
       暂无匹配标准，请在「检验标准 → 行业标准」提交并审批。
     </p>
     <div class="fields">
       <label>样品编号<input v-model.trim="form.code" maxlength="60" /></label>
-      <label>模拟批号<input v-model.trim="form.lot" maxlength="80" /></label>
-      <label
+      <label v-if="!form.batch">模拟批号<input v-model.trim="form.lot" maxlength="80" /></label>
+      <label v-if="!form.batch"
         >所属产线<select v-model="form.line">
           <option :value="0">请选择</option>
           <option v-for="l in data.lines" :key="l.id" :value="l.id">
@@ -112,7 +122,7 @@ function choose(n: number) {
       }}</b>
     </div>
     <p>
-      {{ c.line }} 号线 · 模拟批号 {{ c.lot }} · {{ c.item }} V{{ c.version }} ·
+      {{ c.line }} 号线 · {{ c.batch ? "生产批次 " + c.batch : "模拟批号" }} · {{ c.lot }} · {{ c.item }} V{{ c.version }} ·
       {{ c.protocol.basis }}
     </p>
     <div class="info">
@@ -122,7 +132,7 @@ function choose(n: number) {
       <span v-if="c.due"> · 下次检验 {{ date(c.due) }}</span>
     </div>
     <p class="warn" v-if="c.phase === '隔离'">
-      有不合格结果，已阻断模拟放行。请核查原因，使用新报告复测或由独立人员拒绝。
+      有不合格结果，{{ c.batch ? "暂停后续流转与出货" : "已阻断模拟放行" }}。请核查原因，使用新报告复测或由独立人员拒绝。
     </p>
     <p v-if="c.phase === '待复核' || c.phase === '待终审'" class="subtle">
       {{
@@ -234,9 +244,9 @@ function choose(n: number) {
           <button
             class="primary"
             v-if="rights.decide && c.phase === '待终审'"
-            @click="send('模拟放行')"
+            @click="send(c.batch ? '终审通过' : '模拟放行')"
           >
-            模拟放行
+            {{ c.batch ? "终审通过" : "模拟放行" }}
           </button>
           <button class="btn" v-if="rights.decide" @click="send('拒绝')">
             拒绝样品
@@ -246,7 +256,7 @@ function choose(n: number) {
       <template
         v-if="
           rights.dispose &&
-          ['已拒绝', '模拟放行'].includes(c.phase) &&
+          ['已拒绝', '模拟放行', '终审通过'].includes(c.phase) &&
           !c.due &&
           reached(c.protocol.keepDays)
         "

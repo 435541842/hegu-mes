@@ -125,7 +125,7 @@ function exportHistory() {
       '工厂',
       board.value!.factory,
       data.value!.demo ? '演练' : '正式',
-      '当前生产规则',
+      '默认生产规则',
       data.value!.production.name,
     ],
     [
@@ -200,7 +200,7 @@ onUnmounted(() => controller?.abort());
     <template v-if="board && data">
       <div class="overview">
         <div>
-          <small>当前生产规则</small
+          <small>默认生产规则</small
           ><b>{{ data.production.name }} · {{ data.production.units[0] }}</b>
         </div>
         <div>
@@ -220,7 +220,7 @@ onUnmounted(() => controller?.abort());
         </div>
       </div>
       <p class="notice">
-        此处发布的是本厂行业方案。生产仍按食品规则执行，已有工单、离线授权、质检和放行条件保持不变。
+        此处发布本厂配置预览。正式生产请在「工艺路线 → 路线管理」按产线和产品单独审批。未启用的组合默认按食品规则执行。
       </p>
       <div class="row">
         <h3>
@@ -249,7 +249,7 @@ onUnmounted(() => controller?.abort());
             /></b>
             <small
               >{{
-                t.code === data.production.code ? '当前生产模板' : '仅配置预览'
+                t.code === data.production.code ? '默认生产模板' : '按线审批启用'
               }}
               · {{ t.units.join(' / ') }}</small
             >

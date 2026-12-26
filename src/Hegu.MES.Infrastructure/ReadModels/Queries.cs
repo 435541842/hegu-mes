@@ -96,8 +96,11 @@ static class Queries
             (select json_agg(o order by o.day desc,o.code desc) from (select * from orders where state='生产中' union select o.* from orders o join (select distinct wo from batches) b on b.wo=o.code union (select * from orders order by day desc,code desc limit 250)) o)
             """),
         ("batchPage", BatchWindow.Dependencies, "null"),
-        ("batches","batches reports recalls", """
-            (select json_agg(b order by b.started desc) from (select x.*, (select w.lot from wip_lots w where w.batch=x.code) wip_lot, (select status from recalls where batch=x.code and status<>'已排除') recall, (select max(occurred_at) from reports r where r.batch=x.code and not r.voided) as last_report from batches x) b)
+        ("batches","batches reports recalls industry_logs lab_events", """
+            (select json_agg(b order by b.started desc) from (select x.*,
+              (select jsonb_build_object('code',i.industry,'bulk',i.bulk,'cleared',i.vessel is not null,'first',i.first_ok,
+                 'bulkPhase',i.bulk_phase,'finalPhase',i.final_phase) from industry_current i where i.batch=x.code) industry,
+              (select w.lot from wip_lots w where w.batch=x.code) wip_lot, (select status from recalls where batch=x.code and status<>'已排除') recall, (select max(occurred_at) from reports r where r.batch=x.code and not r.voided) as last_report from batches x) b)
             """),
         ("allocations","allocations allocation_balance", """
             (select json_agg(a) from allocations a)

@@ -59,7 +59,7 @@ internal static class SessionAccessFilter
                         "/api/v1/events" or "/api/v1/events/export" => ["logs"],
                         "/api/v1/trace/{code}" => ["trace"],
                         "/api/v1/ebr" or "/api/v1/ebr/export" => ["ebr"],
-                        "/api/v1/process" or "/api/v1/process/routes" or "/api/v1/process/steps" => ["process"],
+                        "/api/v1/process" or "/api/v1/process/routes" or "/api/v1/process/steps" or "/api/v1/process/industry" or "/api/v1/process/clearance" => ["process"],
                         "/api/v1/sop" => ["sop"],
                         "/api/v1/andon" => ["andon"],
                         "/api/v1/production-board" => ["screen", "command"],

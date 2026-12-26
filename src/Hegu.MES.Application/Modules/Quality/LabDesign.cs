@@ -28,16 +28,16 @@ public static class LabDesign
         {
             if(r.Publication==null || r.Revision!=0 || r.Line<=0 || !LabProtocol.Text(r.Lot,80) ||
                 !LabProtocol.Text(r.Location,80) || !LabProtocol.Text(r.Unit,12) || LabProtocol.Number(r.Quantity)<=0)
-                throw new Rule("请核对标准、产线、模拟批号、留样位置及数量");
+                throw new Rule("请核对标准、产线、批号、留样位置及数量");
         }
-        else if(r.Publication!=null || r.Line!=0 || r.Lot!="" || r.Location!="" || r.Quantity!="" || r.Unit!="")
+        else if(r.Batch!="" || r.Publication!=null || r.Line!=0 || r.Lot!="" || r.Location!="" || r.Quantity!="" || r.Unit!="")
             throw new Rule("已登记的样品信息不可修改");
         if(r.Action is not ("检验" or "复测") && (r.Point!=0 || r.Value!="" || r.Evidence!=""))
             throw new Rule("请勿随审批提交测量数据");
         return r.Action switch {
             "登记" or "检验" or "复测"=>"labInspect",
             "复核"=>"labReview",
-            "模拟放行" or "拒绝"=>"labDecide",
+            "模拟放行" or "终审通过" or "拒绝"=>"labDecide",
             "处置"=>"labDispose",
             _=>throw new Rule("未知质检操作")
         };

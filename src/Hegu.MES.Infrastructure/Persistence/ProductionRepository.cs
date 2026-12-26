@@ -3,10 +3,11 @@ namespace Hegu.MES.Infrastructure;
 using System.Text.Json.Nodes;
 sealed class ProductionRepository(Db db) : IProductionRepository
 {
-    public Task CheckRoute(string batch,string action,bool replay)=>ProcessGate.Check(db,batch,action,replay);
+    public Task<IndustryProgress?> CheckRoute(string batch,string action,bool replay)=>ProcessGate.Check(db,batch,action,replay);
     public async Task BindInstructions(string batch)
     {
         await ProcessGate.Bind(db,batch);
+        await IndustryGate.Bind(db,batch);
         var args=new {batch};
         await db.Exec("""
             select pg_advisory_xact_lock_shared(580001,o.line)
